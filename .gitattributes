@@ -1,0 +1,2 @@
+# Templates generate files for Linux containers, so every text file uses LF.
+* text=auto eol=lf
