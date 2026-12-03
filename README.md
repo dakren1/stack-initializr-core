@@ -7,7 +7,8 @@ Specs, template engine and framework templates used by [stack-initializr](https:
 | Folder | Contents |
 |---|---|
 | `spec/` | JSON Schemas for each project type, examples and schema tests |
-| `templates/` | Framework templates (coming next; FastAPI first) |
+| `engine/` | Normalizer that turns a spec into the model templates read |
+| `templates/` | Framework templates (FastAPI first), their type mappings (`framework.json`) and the [conventions](templates/CONVENTIONS.md) they share |
 
 ## Run the spec tests
 

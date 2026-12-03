@@ -8,7 +8,7 @@
   "package": "shop_api",
   "description": "Product catalog API",
   "architecture": "layered",
-  "database": "postgres",
+  "database": "sqlite",
   "modules": ["docker", "tests"],
   "entities": [
     {
@@ -16,7 +16,7 @@
       "fields": [
         { "name": "name", "type": "string", "required": true, "maxLength": 120 },
         { "name": "description", "type": "text" },
-        { "name": "price", "type": "decimal", "required": true, "min": 0 },
+        { "name": "price", "type": "decimal", "required": true, "precision": 10, "scale": 2, "min": 0 },
         { "name": "stock", "type": "integer", "default": 0, "min": 0 },
         { "name": "active", "type": "boolean", "default": true },
         { "name": "status", "type": "enum", "values": ["DRAFT", "PUBLISHED", "ARCHIVED"], "default": "DRAFT" },

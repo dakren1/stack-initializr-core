@@ -1,0 +1,38 @@
+# {{project.title}}
+
+{{project.description}}
+
+FastAPI, SQLAlchemy 2.0, Pydantic v2 and SQLite. Built with [uv](https://docs.astral.sh/uv/).
+
+## Run
+
+```sh
+uv sync
+uv run uvicorn {{project.package}}.main:app --reload
+```
+
+The API docs are at http://localhost:8000/docs. Tables are created at startup.
+Set `DATABASE_URL` to use another SQLite file (default `sqlite:///./app.db`).
+
+{{#modules.tests}}
+## Test
+
+```sh
+uv run pytest
+```
+
+{{/modules.tests}}
+{{#modules.docker}}
+## Docker
+
+```sh
+docker build -t {{project.name}} .
+docker run --rm -p 8000:8000 {{project.name}}
+```
+
+{{/modules.docker}}
+## Endpoints
+
+{{#entities}}
+- `{{path}}`: list, get, create, update and delete {{plural.title}}
+{{/entities}}

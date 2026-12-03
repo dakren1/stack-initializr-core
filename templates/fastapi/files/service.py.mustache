@@ -1,0 +1,50 @@
+{{#entity.imports}}
+{{line}}
+{{/entity.imports}}
+
+from sqlalchemy.exc import IntegrityError
+
+from {{project.package}}.errors import ConflictError, NotFoundError
+from {{project.package}}.models.{{entity.snake}} import {{entity.pascal}}
+from {{project.package}}.repositories.{{entity.snake}} import {{entity.pascal}}Repository
+from {{project.package}}.schemas.{{entity.snake}} import {{entity.pascal}}Create, {{entity.pascal}}Update
+
+
+class {{entity.pascal}}Service:
+    def __init__(self, repository: {{entity.pascal}}Repository) -> None:
+        self.repository = repository
+
+    def list(self, limit: int, offset: int) -> list[{{entity.pascal}}]:
+        return self.repository.list(limit, offset)
+
+    def get(self, item_id: {{entity.id.lang}}) -> {{entity.pascal}}:
+        item = self.repository.get(item_id)
+        if item is None:
+            raise NotFoundError("{{entity.pascal}} not found")
+        return item
+
+    def create(self, data: {{entity.pascal}}Create) -> {{entity.pascal}}:
+        try:
+            return self.repository.add({{entity.pascal}}(**data.model_dump()))
+        except IntegrityError as error:
+            self.repository.rollback()
+            raise ConflictError("{{entity.pascal}} violates a unique or reference rule") from error
+
+    def update(self, item_id: {{entity.id.lang}}, data: {{entity.pascal}}Update) -> {{entity.pascal}}:
+        item = self.get(item_id)
+        for key, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
+            setattr(item, key, value)
+        try:
+            self.repository.save()
+        except IntegrityError as error:
+            self.repository.rollback()
+            raise ConflictError("{{entity.pascal}} violates a unique or reference rule") from error
+        return item
+
+    def delete(self, item_id: {{entity.id.lang}}) -> None:
+        item = self.get(item_id)
+        try:
+            self.repository.delete(item)
+        except IntegrityError as error:
+            self.repository.rollback()
+            raise ConflictError("{{entity.pascal}} is still referenced") from error

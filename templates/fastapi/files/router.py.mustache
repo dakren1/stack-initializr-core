@@ -1,0 +1,51 @@
+{{#entity.imports}}
+{{line}}
+{{/entity.imports}}
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.orm import Session
+
+from {{project.package}}.database import get_session
+from {{project.package}}.repositories.{{entity.snake}} import {{entity.pascal}}Repository
+from {{project.package}}.schemas.{{entity.snake}} import {{entity.pascal}}Create, {{entity.pascal}}Read, {{entity.pascal}}Update
+from {{project.package}}.services.{{entity.snake}} import {{entity.pascal}}Service
+
+router = APIRouter(prefix="{{entity.path}}", tags=["{{entity.plural.title}}"])
+
+
+def get_service(session: Session = Depends(get_session)) -> {{entity.pascal}}Service:
+    return {{entity.pascal}}Service({{entity.pascal}}Repository(session))
+
+
+@router.get("", response_model=list[{{entity.pascal}}Read])
+def list_items(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    service: {{entity.pascal}}Service = Depends(get_service),
+):
+    return service.list(limit, offset)
+
+
+@router.get("/{item_id}", response_model={{entity.pascal}}Read)
+def get_item(item_id: {{entity.id.lang}}, service: {{entity.pascal}}Service = Depends(get_service)):
+    return service.get(item_id)
+
+
+@router.post("", response_model={{entity.pascal}}Read, status_code=status.HTTP_201_CREATED)
+def create_item(data: {{entity.pascal}}Create, service: {{entity.pascal}}Service = Depends(get_service)):
+    return service.create(data)
+
+
+@router.put("/{item_id}", response_model={{entity.pascal}}Read)
+def update_item(
+    item_id: {{entity.id.lang}},
+    data: {{entity.pascal}}Update,
+    service: {{entity.pascal}}Service = Depends(get_service),
+):
+    return service.update(item_id, data)
+
+
+@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_item(item_id: {{entity.id.lang}}, service: {{entity.pascal}}Service = Depends(get_service)):
+    service.delete(item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

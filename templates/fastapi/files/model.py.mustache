@@ -1,0 +1,51 @@
+{{#entity.imports}}
+{{line}}
+{{/entity.imports}}
+
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, Uuid
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from {{project.package}}.database import Base
+{{#entity.enums}}
+
+
+class {{enumClass}}(str, PyEnum):
+{{#enumValues}}
+    {{value}} = "{{value}}"
+{{/enumValues}}
+{{/entity.enums}}
+
+
+class {{entity.pascal}}(Base):
+    __tablename__ = "{{entity.table}}"
+
+    id: Mapped[{{entity.id.lang}}] = mapped_column({{entity.id.column}}, primary_key=True)
+{{#entity.fields}}
+    {{snake}}: Mapped[{{lang}}{{#optional}} | None{{/optional}}] = mapped_column(
+        {{column}},
+{{#unique}}
+        unique=True,
+{{/unique}}
+{{#hasDefault}}
+        default={{#isEnum}}{{enumClass}}({{defaultLiteral}}){{/isEnum}}{{^isEnum}}{{defaultLiteral}}{{/isEnum}},
+{{/hasDefault}}
+        nullable={{#required}}False{{/required}}{{^required}}True{{/required}},
+    )
+{{/entity.fields}}
+{{#entity.relations}}
+    {{foreignKey}} = mapped_column(
+        ForeignKey("{{target.table}}.id", ondelete="RESTRICT"),
+        nullable={{#required}}False{{/required}}{{^required}}True{{/required}},
+    )
+    {{snake}}: Mapped["{{target.pascal}}{{#optional}} | None{{/optional}}"] = relationship(
+        foreign_keys=[{{foreignKey}}],
+        back_populates="{{inverse.snake}}",
+    )
+{{/entity.relations}}
+{{#entity.inverseRelations}}
+    {{snake}}: Mapped[list["{{source.pascal}}"]] = relationship(
+        foreign_keys="[{{source.pascal}}.{{foreignKey}}]",
+        back_populates="{{relationSnake}}",
+        passive_deletes="all",
+    )
+{{/entity.inverseRelations}}

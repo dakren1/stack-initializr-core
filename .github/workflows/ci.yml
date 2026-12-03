@@ -27,3 +27,9 @@ jobs:
         run: |
           npm ci
           npm test
+
+      - name: Engine tests
+        working-directory: engine
+        run: |
+          npm ci
+          npm test

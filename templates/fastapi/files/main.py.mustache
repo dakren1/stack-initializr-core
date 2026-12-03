@@ -1,0 +1,23 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from {{project.package}} import models  # noqa: F401
+from {{project.package}}.database import Base, engine
+from {{project.package}}.errors import register_error_handlers
+{{#entities}}
+from {{project.package}}.routers import {{snake}} as {{snake}}_router
+{{/entities}}
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="{{project.title}}", description="{{project.description}}", lifespan=lifespan)
+register_error_handlers(app)
+{{#entities}}
+app.include_router({{snake}}_router.router)
+{{/entities}}

@@ -1,0 +1,35 @@
+{{#entity.imports}}
+{{line}}
+{{/entity.imports}}
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from {{project.package}}.models.{{entity.snake}} import {{entity.pascal}}
+
+
+class {{entity.pascal}}Repository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def list(self, limit: int, offset: int) -> list[{{entity.pascal}}]:
+        query = select({{entity.pascal}}).order_by({{entity.pascal}}.id).limit(limit).offset(offset)
+        return list(self.session.scalars(query))
+
+    def get(self, item_id: {{entity.id.lang}}) -> {{entity.pascal}} | None:
+        return self.session.get({{entity.pascal}}, item_id)
+
+    def add(self, item: {{entity.pascal}}) -> {{entity.pascal}}:
+        self.session.add(item)
+        self.session.commit()
+        return item
+
+    def save(self) -> None:
+        self.session.commit()
+
+    def delete(self, item: {{entity.pascal}}) -> None:
+        self.session.delete(item)
+        self.session.commit()
+
+    def rollback(self) -> None:
+        self.session.rollback()

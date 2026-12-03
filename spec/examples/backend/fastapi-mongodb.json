@@ -1,0 +1,28 @@
+{
+  "specVersion": "1.0",
+  "projectType": "backend",
+  "framework": "fastapi",
+  "name": "blog-api",
+  "database": "mongodb",
+  "modules": ["docker"],
+  "entities": [
+    {
+      "name": "Post",
+      "fields": [
+        { "name": "title", "type": "string", "required": true, "maxLength": 200 },
+        { "name": "body", "type": "text", "required": true },
+        { "name": "publishedAt", "type": "datetime" }
+      ],
+      "relations": [
+        { "type": "manyToOne", "target": "Author", "name": "author", "required": true }
+      ]
+    },
+    {
+      "name": "Author",
+      "idType": "objectId",
+      "fields": [
+        { "name": "email", "type": "string", "required": true, "unique": true }
+      ]
+    }
+  ]
+}

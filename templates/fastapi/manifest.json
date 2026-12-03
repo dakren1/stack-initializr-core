@@ -1,0 +1,21 @@
+{
+  "files": [
+    { "template": "pyproject.toml.mustache", "output": "pyproject.toml" },
+    { "template": "README.md.mustache", "output": "README.md" },
+    { "template": "gitignore.mustache", "output": ".gitignore" },
+    { "template": "Dockerfile.mustache", "output": "Dockerfile", "when": "modules.docker" },
+    { "template": "main.py.mustache", "output": "{{project.package}}/main.py" },
+    { "template": "database.py.mustache", "output": "{{project.package}}/database.py" },
+    { "template": "errors.py.mustache", "output": "{{project.package}}/errors.py" },
+    { "template": "models_init.py.mustache", "output": "{{project.package}}/models/__init__.py" },
+    { "template": "schemas_base.py.mustache", "output": "{{project.package}}/schemas/base.py" },
+    { "template": "model.py.mustache", "output": "{{project.package}}/models/{{entity.snake}}.py", "each": "entities" },
+    { "template": "schema.py.mustache", "output": "{{project.package}}/schemas/{{entity.snake}}.py", "each": "entities" },
+    { "template": "repository.py.mustache", "output": "{{project.package}}/repositories/{{entity.snake}}.py", "each": "entities" },
+    { "template": "service.py.mustache", "output": "{{project.package}}/services/{{entity.snake}}.py", "each": "entities" },
+    { "template": "router.py.mustache", "output": "{{project.package}}/routers/{{entity.snake}}.py", "each": "entities" },
+    { "template": "tests_conftest.py.mustache", "output": "tests/conftest.py", "when": "modules.tests" },
+    { "template": "tests_factory.py.mustache", "output": "tests/factory.py", "when": "modules.tests" },
+    { "template": "test_entity.py.mustache", "output": "tests/test_{{entity.snake}}.py", "when": "modules.tests", "each": "entities" }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "framework": "fastapi",
+  "defaults": {
+    "language": "python",
+    "build": "uv",
+    "architecture": "layered"
+  },
+  "literals": {
+    "true": "True",
+    "false": "False"
+  },
+  "constraints": {
+    "maxLength": "max_length",
+    "min": "ge",
+    "max": "le",
+    "precision": "max_digits",
+    "scale": "decimal_places"
+  },
+  "types": {
+    "string": { "lang": "str", "column": "String({maxLength})" },
+    "text": { "lang": "str", "column": "Text" },
+    "integer": { "lang": "int", "column": "Integer" },
+    "long": { "lang": "int", "column": "BigInteger" },
+    "decimal": { "lang": "Decimal", "column": "Numeric({precision}, {scale})", "imports": ["from decimal import Decimal"] },
+    "boolean": { "lang": "bool", "column": "Boolean" },
+    "date": { "lang": "date", "column": "Date", "imports": ["from datetime import date"] },
+    "datetime": { "lang": "datetime", "column": "DateTime(timezone=True)", "imports": ["from datetime import datetime"] },
+    "uuid": { "lang": "UUID", "column": "Uuid", "imports": ["from uuid import UUID"] },
+    "enum": { "lang": "{enumClass}", "column": "Enum({enumClass})", "imports": ["from enum import Enum as PyEnum"] }
+  },
+  "idTypes": {
+    "long": {
+      "lang": "int",
+      "column": "BigInteger().with_variant(Integer, \"sqlite\")",
+      "$comment": "SQLite only auto-increments INTEGER primary keys."
+    },
+    "uuid": {
+      "lang": "UUID",
+      "column": "Uuid, default=uuid4",
+      "imports": ["from uuid import UUID, uuid4"],
+      "$comment": "The column string also carries the id generator, so templates stay logic-less."
+    }
+  }
+}

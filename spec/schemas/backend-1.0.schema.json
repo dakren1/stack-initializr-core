@@ -50,8 +50,8 @@
       "enum": ["layered"]
     },
     "database": {
-      "description": "Database for the generated CRUD. Required when entities are present. \"none\" generates no persistence.",
-      "enum": ["none", "sqlite", "postgres", "mysql"]
+      "description": "Database for the generated CRUD. Required when entities are present. \"none\" generates no persistence. \"mongodb\" is a document database: no SQL migrations, and relations are stored as references.",
+      "enum": ["none", "sqlite", "postgres", "mysql", "mongodb"]
     },
     "modules": {
       "description": "Optional extras. Each one may appear once.",
@@ -75,6 +75,20 @@
       "then": {
         "required": ["database"],
         "properties": { "database": { "not": { "const": "none" } } }
+      }
+    },
+    {
+      "if": { "required": ["database"], "properties": { "database": { "const": "mongodb" } } },
+      "$comment": "MongoDB has no auto-increment ids; objectId only exists in MongoDB.",
+      "then": {
+        "properties": {
+          "entities": { "type": "array", "items": { "type": "object", "properties": { "idType": { "enum": ["uuid", "objectId"] } } } }
+        }
+      },
+      "else": {
+        "properties": {
+          "entities": { "type": "array", "items": { "type": "object", "properties": { "idType": { "enum": ["long", "uuid"] } } } }
+        }
       }
     },
     {
@@ -106,8 +120,8 @@
           "maxLength": 50
         },
         "idType": {
-          "description": "Type of the primary key, generated automatically. Do not add an \"id\" field. Defaults to \"long\".",
-          "enum": ["long", "uuid"]
+          "description": "Type of the primary key, generated automatically. Do not add an \"id\" field. SQL databases accept long (default) or uuid. MongoDB accepts objectId (default) or uuid.",
+          "enum": ["long", "uuid", "objectId"]
         },
         "fields": {
           "type": "array",
@@ -134,7 +148,7 @@
           "maxLength": 40
         },
         "type": {
-          "description": "Neutral type, mapped to each framework's own type. string: short text; text: long text; integer: 32-bit; long: 64-bit; decimal: exact number such as money; datetime: date and time with time zone.",
+          "description": "Neutral type, mapped to each framework's own type. string: short text; text: long text; integer: 32-bit; long: 64-bit; decimal: exact number such as money (see precision and scale); datetime: date and time with time zone.",
           "enum": ["string", "text", "integer", "long", "decimal", "boolean", "date", "datetime", "uuid", "enum"]
         },
         "required": {
@@ -150,6 +164,18 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 10000
+        },
+        "precision": {
+          "description": "Only for type decimal. Total number of digits. Defaults to 12.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 38
+        },
+        "scale": {
+          "description": "Only for type decimal. Digits after the decimal point, not greater than precision. Defaults to 2, or to precision when precision is smaller.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 38
         },
         "min": {
           "description": "Only for integer, long and decimal. Smallest allowed value.",
@@ -180,6 +206,10 @@
         {
           "if": { "required": ["maxLength"] },
           "then": { "properties": { "type": { "const": "string" } } }
+        },
+        {
+          "if": { "anyOf": [{ "required": ["precision"] }, { "required": ["scale"] }] },
+          "then": { "properties": { "type": { "const": "decimal" } } }
         },
         {
           "if": { "anyOf": [{ "required": ["min"] }, { "required": ["max"] }] },

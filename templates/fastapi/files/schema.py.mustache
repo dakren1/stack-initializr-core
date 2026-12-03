@@ -1,0 +1,69 @@
+{{#entity.imports}}
+{{line}}
+{{/entity.imports}}
+{{#entity.relations}}
+{{#target.id.imports}}
+{{.}}
+{{/target.id.imports}}
+{{/entity.relations}}
+
+from pydantic import Field
+
+from {{project.package}}.schemas.base import CamelModel
+{{#entity.hasEnums}}
+from {{project.package}}.models.{{entity.snake}} import (
+{{#entity.enums}}
+    {{enumClass}},
+{{/entity.enums}}
+)
+{{/entity.hasEnums}}
+
+
+class {{entity.pascal}}Create(CamelModel):
+{{#entity.fields}}
+    {{snake}}: {{lang}}{{#optional}}{{^hasDefault}} | None{{/hasDefault}}{{/optional}} = Field(
+{{#hasDefault}}
+        default={{#isEnum}}{{enumClass}}({{defaultLiteral}}){{/isEnum}}{{^isEnum}}{{defaultLiteral}}{{/isEnum}},
+{{/hasDefault}}
+{{^hasDefault}}
+{{#optional}}
+        default=None,
+{{/optional}}
+{{/hasDefault}}
+{{#constraints}}
+        {{name}}={{value}},
+{{/constraints}}
+    )
+{{/entity.fields}}
+{{#entity.relations}}
+{{#required}}
+    {{foreignKey}}: {{target.id.lang}}
+{{/required}}
+{{^required}}
+    {{foreignKey}}: {{target.id.lang}} | None = None
+{{/required}}
+{{/entity.relations}}
+
+
+class {{entity.pascal}}Update(CamelModel):
+{{#entity.fields}}
+    {{snake}}: {{lang}} | None = Field(
+        default=None,
+{{#constraints}}
+        {{name}}={{value}},
+{{/constraints}}
+    )
+{{/entity.fields}}
+{{#entity.relations}}
+    {{foreignKey}}: {{target.id.lang}} | None = None
+{{/entity.relations}}
+
+
+class {{entity.pascal}}Read(CamelModel):
+    id: {{entity.id.lang}}
+{{#entity.fields}}
+    {{snake}}: {{lang}}{{#optional}} | None{{/optional}}
+{{/entity.fields}}
+{{#entity.relations}}
+    {{foreignKey}}: {{target.id.lang}}{{#optional}} | None{{/optional}}
+{{/entity.relations}}

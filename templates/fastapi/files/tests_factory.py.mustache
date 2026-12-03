@@ -1,0 +1,50 @@
+import itertools
+from uuid import uuid4
+
+_counter = itertools.count(1)
+
+ENTITIES = {
+{{#entities}}
+    "{{pascal}}": {
+        "path": "{{path}}",
+        "missing_id": lambda: {{#id.isUuid}}str(uuid4()){{/id.isUuid}}{{^id.isUuid}}"999999"{{/id.isUuid}},
+        "fields": lambda seed: {
+{{#fields}}
+            "{{camel}}": {{#isString}}f"v{seed}"[:{{maxLength}}]{{/isString}}{{#isText}}f"text {seed}"{{/isText}}{{#isInteger}}seed{{/isInteger}}{{#isLong}}seed{{/isLong}}{{#isDecimal}}"1.50"{{/isDecimal}}{{#isBoolean}}seed % 2 == 0{{/isBoolean}}{{#isDate}}"2026-01-01"{{/isDate}}{{#isDatetime}}"2026-01-01T10:00:00Z"{{/isDatetime}}{{#isUuid}}str(uuid4()){{/isUuid}}{{#isEnum}}"{{#enumValues}}{{#first}}{{value}}{{/first}}{{/enumValues}}"{{/isEnum}},
+{{/fields}}
+        },
+        "relations": [
+{{#relations}}
+            {
+                "key": "{{foreignKeyCamel}}",
+                "target": "{{target.pascal}}",
+                "required": {{#required}}True{{/required}}{{^required}}False{{/required}},
+            },
+{{/relations}}
+        ],
+    },
+{{/entities}}
+}
+
+
+def build_fields(entity, seed=None):
+    return ENTITIES[entity]["fields"](seed or next(_counter))
+
+
+def build_payload(client, entity, overrides=None):
+    payload = build_fields(entity)
+    for relation in ENTITIES[entity]["relations"]:
+        if relation["required"]:
+            payload[relation["key"]] = create(client, relation["target"])["id"]
+    payload.update(overrides or {})
+    return payload
+
+
+def create(client, entity, overrides=None):
+    response = client.post(ENTITIES[entity]["path"], json=build_payload(client, entity, overrides))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def missing_id(entity):
+    return ENTITIES[entity]["missing_id"]()

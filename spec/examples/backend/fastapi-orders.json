@@ -1,0 +1,32 @@
+{
+  "specVersion": "1.0",
+  "projectType": "backend",
+  "framework": "fastapi",
+  "name": "order-api",
+  "description": "Regression case: two relations to one entity, multi-word names, uuid foreign keys",
+  "database": "sqlite",
+  "modules": ["tests"],
+  "entities": [
+    {
+      "name": "Customer",
+      "idType": "uuid",
+      "fields": [
+        { "name": "fullName", "type": "string", "required": true },
+        { "name": "email", "type": "string", "required": true, "unique": true }
+      ]
+    },
+    {
+      "name": "OrderItem",
+      "fields": [
+        { "name": "quantity", "type": "integer", "required": true, "min": 1 },
+        { "name": "unitPrice", "type": "decimal", "required": true, "precision": 8, "scale": 2 },
+        { "name": "shippedAt", "type": "datetime" },
+        { "name": "giftWrap", "type": "boolean", "default": false }
+      ],
+      "relations": [
+        { "type": "manyToOne", "target": "Customer", "name": "billingCustomer", "required": true },
+        { "type": "manyToOne", "target": "Customer", "name": "shippingCustomer" }
+      ]
+    }
+  ]
+}
