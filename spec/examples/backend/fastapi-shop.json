@@ -1,0 +1,38 @@
+{
+  "specVersion": "1.0",
+  "projectType": "backend",
+  "framework": "fastapi",
+  "language": "python",
+  "build": "uv",
+  "name": "shop-api",
+  "package": "shop_api",
+  "description": "Product catalog API",
+  "architecture": "layered",
+  "database": "postgres",
+  "modules": ["docker", "tests"],
+  "entities": [
+    {
+      "name": "Product",
+      "fields": [
+        { "name": "name", "type": "string", "required": true, "maxLength": 120 },
+        { "name": "description", "type": "text" },
+        { "name": "price", "type": "decimal", "required": true, "min": 0 },
+        { "name": "stock", "type": "integer", "default": 0, "min": 0 },
+        { "name": "active", "type": "boolean", "default": true },
+        { "name": "status", "type": "enum", "values": ["DRAFT", "PUBLISHED", "ARCHIVED"], "default": "DRAFT" },
+        { "name": "releasedOn", "type": "date" }
+      ],
+      "relations": [
+        { "type": "manyToOne", "target": "Category", "name": "category", "required": true }
+      ]
+    },
+    {
+      "name": "Category",
+      "plural": "categories",
+      "idType": "uuid",
+      "fields": [
+        { "name": "name", "type": "string", "required": true, "unique": true }
+      ]
+    }
+  ]
+}

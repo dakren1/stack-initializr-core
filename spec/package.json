@@ -1,0 +1,13 @@
+{
+  "name": "@stack-initializr/spec",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JSON Schemas and examples for stack-initializr project specs",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0"
+  }
+}

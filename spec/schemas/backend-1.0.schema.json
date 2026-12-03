@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:stack-initializr:schema:backend:1.0",
+  "title": "stack-initializr backend project spec 1.0",
+  "description": "Describes a backend project to generate. Write only the fields listed here; unknown fields are rejected. Rules the schema cannot express (unique names, relation targets that exist, reserved words) are checked by the generator after this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["specVersion", "projectType", "framework", "name"],
+  "properties": {
+    "specVersion": {
+      "description": "Version of this specification. Always \"1.0\".",
+      "const": "1.0"
+    },
+    "projectType": {
+      "description": "Kind of project. This schema only covers backend projects.",
+      "const": "backend"
+    },
+    "framework": {
+      "description": "Backend framework. More frameworks are added as their templates are finished.",
+      "enum": ["fastapi"]
+    },
+    "language": {
+      "description": "Programming language. Optional: each framework has one default. FastAPI only accepts \"python\".",
+      "enum": ["python"]
+    },
+    "build": {
+      "description": "Dependency and build tool. Optional: defaults to the framework's usual tool (FastAPI: \"uv\").",
+      "enum": ["uv", "pip"]
+    },
+    "name": {
+      "description": "Project name in kebab-case, used for the folder and the package metadata. Example: \"shop-api\".",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 50
+    },
+    "package": {
+      "description": "Root code package. Lowercase identifiers separated by dots. FastAPI accepts a single identifier with no dots (example: \"shop_api\"). Optional: derived from name when missing.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+      "maxLength": 100
+    },
+    "description": {
+      "description": "One-line project description for the README.",
+      "type": "string",
+      "maxLength": 300
+    },
+    "architecture": {
+      "description": "Folder and layer structure. Optional: defaults to \"layered\" (router, service, repository, model).",
+      "enum": ["layered"]
+    },
+    "database": {
+      "description": "Database for the generated CRUD. Required when entities are present. \"none\" generates no persistence.",
+      "enum": ["none", "sqlite", "postgres", "mysql"]
+    },
+    "modules": {
+      "description": "Optional extras. Each one may appear once.",
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 20,
+      "items": {
+        "enum": ["docker", "auth-jwt", "cors", "tests"]
+      }
+    },
+    "entities": {
+      "description": "Data entities. Each one gets a model, a table migration, a repository, a service, request and response schemas, CRUD endpoints and tests.",
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/entity" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["entities"], "properties": { "entities": { "type": "array", "minItems": 1 } } },
+      "then": {
+        "required": ["database"],
+        "properties": { "database": { "not": { "const": "none" } } }
+      }
+    },
+    {
+      "if": { "properties": { "framework": { "const": "fastapi" } } },
+      "then": {
+        "properties": {
+          "language": { "const": "python" },
+          "package": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "fields"],
+      "properties": {
+        "name": {
+          "description": "Entity name in PascalCase and singular. Example: \"Product\".",
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "maxLength": 40
+        },
+        "plural": {
+          "description": "Plural used for the endpoint path and table. Optional: derived from name. Example: \"categories\".",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "maxLength": 50
+        },
+        "idType": {
+          "description": "Type of the primary key, generated automatically. Do not add an \"id\" field. Defaults to \"long\".",
+          "enum": ["long", "uuid"]
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/field" }
+        },
+        "relations": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/relation" }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": {
+          "description": "Field name in camelCase. Must not be \"id\".",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$",
+          "maxLength": 40
+        },
+        "type": {
+          "description": "Neutral type, mapped to each framework's own type. string: short text; text: long text; integer: 32-bit; long: 64-bit; decimal: exact number such as money; datetime: date and time with time zone.",
+          "enum": ["string", "text", "integer", "long", "decimal", "boolean", "date", "datetime", "uuid", "enum"]
+        },
+        "required": {
+          "description": "Whether the value is mandatory on create. Defaults to false.",
+          "type": "boolean"
+        },
+        "unique": {
+          "description": "Whether the value must be unique in the table. Defaults to false.",
+          "type": "boolean"
+        },
+        "maxLength": {
+          "description": "Only for type string. Defaults to 255.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "min": {
+          "description": "Only for integer, long and decimal. Smallest allowed value.",
+          "type": "number"
+        },
+        "max": {
+          "description": "Only for integer, long and decimal. Largest allowed value.",
+          "type": "number"
+        },
+        "values": {
+          "description": "Only for type enum, and required for it. Allowed values in UPPER_SNAKE_CASE.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 40 }
+        },
+        "default": {
+          "description": "Default value. Its JSON type must match the field type; for enum it must be one of values."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } } },
+          "then": { "required": ["values"] },
+          "else": { "not": { "required": ["values"] } }
+        },
+        {
+          "if": { "required": ["maxLength"] },
+          "then": { "properties": { "type": { "const": "string" } } }
+        },
+        {
+          "if": { "anyOf": [{ "required": ["min"] }, { "required": ["max"] }] },
+          "then": { "properties": { "type": { "enum": ["integer", "long", "decimal"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["integer", "long"] } } },
+          "then": { "properties": { "default": { "type": "integer" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "decimal" } } },
+          "then": { "properties": { "default": { "type": "number" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "boolean" } } },
+          "then": { "properties": { "default": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["string", "text", "enum"] } } },
+          "then": { "properties": { "default": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["date", "datetime", "uuid"] } } },
+          "then": { "not": { "required": ["default"] } }
+        }
+      ]
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "name"],
+      "properties": {
+        "type": {
+          "description": "Only manyToOne in 1.0. The inverse oneToMany side is generated on the target automatically.",
+          "const": "manyToOne"
+        },
+        "target": {
+          "description": "Name of another entity in this spec.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "maxLength": 40
+        },
+        "name": {
+          "description": "Property name in camelCase. Example: \"category\" creates the foreign key category_id.",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$",
+          "maxLength": 40
+        },
+        "required": {
+          "description": "Whether the relation is mandatory. Defaults to false.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
