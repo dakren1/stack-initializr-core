@@ -168,3 +168,11 @@ test("flags the id type", () => {
   assert.equal(orderItem.id.isLong, true);
   assert.equal(orderItem.id.isUuid, false);
 });
+
+test("flags the database kind", () => {
+  assert.equal(shop.isSqlite, true);
+  assert.equal(shop.isSql, true);
+  assert.equal(shop.isPostgres, false);
+  const minimal = normalize(load("../../spec/examples/backend/fastapi-minimal.json"), config);
+  assert.equal(minimal.isSql, false);
+});

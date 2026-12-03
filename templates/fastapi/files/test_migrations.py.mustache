@@ -1,0 +1,28 @@
+{{#isSql}}
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_upgrade_creates_all_tables(tmp_path):
+    url = f"sqlite:///{tmp_path / 'migrated.db'}"
+    config = Config(str(ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(ROOT / "migrations"))
+    config.set_main_option("sqlalchemy.url", url)
+    command.upgrade(config, "head")
+
+    inspector = inspect(create_engine(url))
+    expected = [{{#entities}}"{{table}}", {{/entities}}]
+    assert set(expected) <= set(inspector.get_table_names())
+{{#entities}}
+{{#relations}}
+    foreign_keys = inspector.get_foreign_keys("{{table}}")
+    assert any(key["constrained_columns"] == ["{{foreignKey}}"] for key in foreign_keys)
+    assert all(key["options"].get("ondelete") == "RESTRICT" for key in foreign_keys)
+{{/relations}}
+{{/entities}}
+{{/isSql}}

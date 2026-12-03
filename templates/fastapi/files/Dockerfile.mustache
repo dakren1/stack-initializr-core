@@ -4,6 +4,15 @@ WORKDIR /app
 COPY pyproject.toml ./
 RUN uv sync --no-dev
 COPY {{project.package}} ./{{project.package}}
+{{#isSql}}
+COPY alembic.ini ./
+COPY migrations ./migrations
+{{/isSql}}
 
 EXPOSE 8000
+{{#isSql}}
+CMD ["sh", "-c", "uv run alembic upgrade head && uv run uvicorn {{project.package}}.main:app --host 0.0.0.0 --port 8000"]
+{{/isSql}}
+{{^isSql}}
 CMD ["uv", "run", "uvicorn", "{{project.package}}.main:app", "--host", "0.0.0.0", "--port", "8000"]
+{{/isSql}}

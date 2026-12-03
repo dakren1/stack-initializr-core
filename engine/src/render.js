@@ -19,6 +19,12 @@ export function assertSafePath(path) {
   if (unsafe) throw new Error(`Unsafe output path: "${path}"`);
 }
 
+// "when" is one dotted path or a list of them that must all be truthy.
+function isWanted(model, when) {
+  if (!when) return true;
+  return [].concat(when).every((path) => getPath(model, path));
+}
+
 function views(model, entry) {
   if (!entry.each) return [model];
   if (entry.each !== "entities") throw new Error(`Unsupported "each": ${entry.each}`);
@@ -31,7 +37,7 @@ export async function renderProject(model, manifest, readTemplate) {
   const seen = new Set();
 
   for (const entry of manifest.files) {
-    if (entry.when && !getPath(model, entry.when)) continue;
+    if (!isWanted(model, entry.when)) continue;
     const template = await readTemplate(entry.template);
 
     for (const view of views(model, entry)) {

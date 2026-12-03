@@ -22,7 +22,7 @@ class {{entity.pascal}}(Base):
     id: Mapped[{{entity.id.lang}}] = mapped_column({{entity.id.column}}, primary_key=True)
 {{#entity.fields}}
     {{snake}}: Mapped[{{lang}}{{#optional}} | None{{/optional}}] = mapped_column(
-        {{column}},
+        {{#isEnum}}Enum({{enumClass}}, name="{{entity.table}}_{{snake}}"){{/isEnum}}{{^isEnum}}{{column}}{{/isEnum}},
 {{#unique}}
         unique=True,
 {{/unique}}

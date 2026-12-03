@@ -2,17 +2,39 @@
 
 {{project.description}}
 
-FastAPI, SQLAlchemy 2.0, Pydantic v2 and SQLite. Built with [uv](https://docs.astral.sh/uv/).
+FastAPI, SQLAlchemy 2.0, Pydantic v2{{#isSql}} and {{#isSqlite}}SQLite{{/isSqlite}}{{#isPostgres}}PostgreSQL{{/isPostgres}}{{#isMysql}}MySQL{{/isMysql}}{{/isSql}}. Built with [uv](https://docs.astral.sh/uv/).
 
 ## Run
 
 ```sh
 uv sync
+{{#isSql}}
+uv run alembic upgrade head
+{{/isSql}}
 uv run uvicorn {{project.package}}.main:app --reload
 ```
 
-The API docs are at http://localhost:8000/docs. Tables are created at startup.
-Set `DATABASE_URL` to use another SQLite file (default `sqlite:///./app.db`).
+The API docs are at http://localhost:8000/docs.
+{{#isSql}}
+
+## Database
+
+Set `DATABASE_URL` to choose the database. The default is
+{{#isSqlite}}`sqlite:///./app.db`.{{/isSqlite}}{{#isPostgres}}`postgresql+psycopg://app:app@localhost:5432/app`.{{/isPostgres}}{{#isMysql}}`mysql+pymysql://app:app@localhost:3306/app`.{{/isMysql}}
+
+Schema changes go through Alembic:
+
+```sh
+uv run alembic revision --autogenerate -m "describe the change"
+uv run alembic upgrade head
+```
+{{/isSql}}
+{{#modules.cors}}
+
+## CORS
+
+Set `CORS_ORIGINS` to a comma-separated list of allowed origins (default `http://localhost:3000`).
+{{/modules.cors}}
 
 {{#modules.tests}}
 ## Test
@@ -20,14 +42,19 @@ Set `DATABASE_URL` to use another SQLite file (default `sqlite:///./app.db`).
 ```sh
 uv run pytest
 ```
+{{#isSql}}
+{{^isSqlite}}
+
+The tests use the database from `DATABASE_URL` and recreate its tables for every test. Point it at a scratch database.
+{{/isSqlite}}
+{{/isSql}}
 
 {{/modules.tests}}
 {{#modules.docker}}
 ## Docker
 
 ```sh
-docker build -t {{project.name}} .
-docker run --rm -p 8000:8000 {{project.name}}
+docker compose up --build
 ```
 
 {{/modules.docker}}

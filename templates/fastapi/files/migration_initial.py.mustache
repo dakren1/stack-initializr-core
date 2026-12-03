@@ -1,0 +1,73 @@
+"""Create the initial schema."""
+from uuid import uuid4  # noqa: F401
+
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Enum, Integer, Numeric, String, Text, Uuid
+
+revision = "0001"
+down_revision = None
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+{{#entities}}
+    op.create_table(
+        "{{table}}",
+        sa.Column(
+            "id",
+            {{#id.isUuid}}Uuid{{/id.isUuid}}{{#id.isLong}}BigInteger().with_variant(Integer, "sqlite"){{/id.isLong}},
+            primary_key=True,
+        ),
+{{#fields}}
+        sa.Column(
+            "{{snake}}",
+            {{#isEnum}}Enum({{#enumValues}}"{{value}}", {{/enumValues}}name="{{table}}_{{snake}}"){{/isEnum}}{{^isEnum}}{{column}}{{/isEnum}},
+{{#unique}}
+            unique=True,
+{{/unique}}
+            nullable={{#required}}False{{/required}}{{^required}}True{{/required}},
+        ),
+{{/fields}}
+{{#relations}}
+        sa.Column(
+            "{{foreignKey}}",
+            {{#target.id.isUuid}}Uuid{{/target.id.isUuid}}{{#target.id.isLong}}BigInteger(){{/target.id.isLong}},
+            nullable={{#required}}False{{/required}}{{^required}}True{{/required}},
+        ),
+{{/relations}}
+    )
+{{/entities}}
+{{#entities}}
+{{#relations}}
+    # Foreign keys come after all tables exist, so table order does not matter.
+    with op.batch_alter_table("{{table}}") as batch_op:
+        batch_op.create_foreign_key(
+            "fk_{{table}}_{{foreignKey}}", "{{target.table}}", ["{{foreignKey}}"], ["id"], ondelete="RESTRICT"
+        )
+{{/relations}}
+{{/entities}}
+{{^hasEntities}}
+    pass
+{{/hasEntities}}
+
+
+def downgrade() -> None:
+{{#entities}}
+{{#relations}}
+    with op.batch_alter_table("{{table}}") as batch_op:
+        batch_op.drop_constraint("fk_{{table}}_{{foreignKey}}", type_="foreignkey")
+{{/relations}}
+{{/entities}}
+{{#entities}}
+    op.drop_table("{{table}}")
+{{/entities}}
+{{#entities}}
+{{#enums}}
+    sa.Enum(name="{{table}}_{{snake}}").drop(op.get_bind(), checkfirst=True)
+{{/enums}}
+{{/entities}}
+{{^hasEntities}}
+    pass
+{{/hasEntities}}

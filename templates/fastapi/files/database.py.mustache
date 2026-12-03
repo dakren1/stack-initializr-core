@@ -1,10 +1,21 @@
 import os
 from collections.abc import Iterator
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine{{#isSqlite}}, event{{/isSqlite}}
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./app.db")
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+{{#isSqlite}}
+    "sqlite:///./app.db",
+{{/isSqlite}}
+{{#isPostgres}}
+    "postgresql+psycopg://app:app@localhost:5432/app",
+{{/isPostgres}}
+{{#isMysql}}
+    "mysql+pymysql://app:app@localhost:3306/app",
+{{/isMysql}}
+)
 
 
 class Base(DeclarativeBase):
@@ -12,6 +23,7 @@ class Base(DeclarativeBase):
 
 
 def create_db_engine(url: str) -> Engine:
+{{#isSqlite}}
     engine = create_engine(url, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
@@ -22,6 +34,10 @@ def create_db_engine(url: str) -> Engine:
         cursor.close()
 
     return engine
+{{/isSqlite}}
+{{^isSqlite}}
+    return create_engine(url, pool_pre_ping=True)
+{{/isSqlite}}
 
 
 engine = create_db_engine(DATABASE_URL)

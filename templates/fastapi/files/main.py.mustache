@@ -1,23 +1,35 @@
-from contextlib import asynccontextmanager
+{{#modules.cors}}
+import os
 
+{{/modules.cors}}
 from fastapi import FastAPI
+{{#modules.cors}}
+from fastapi.middleware.cors import CORSMiddleware
+{{/modules.cors}}
+{{#isSql}}
 
 from {{project.package}} import models  # noqa: F401
-from {{project.package}}.database import Base, engine
 from {{project.package}}.errors import register_error_handlers
 {{#entities}}
 from {{project.package}}.routers import {{snake}} as {{snake}}_router
 {{/entities}}
+{{/isSql}}
 
+app = FastAPI(title="{{project.title}}", description="{{project.description}}")
+{{#modules.cors}}
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(engine)
-    yield
-
-
-app = FastAPI(title="{{project.title}}", description="{{project.description}}", lifespan=lifespan)
+# Comma-separated list of allowed origins.
+origins = os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in origins if origin.strip()],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+{{/modules.cors}}
+{{#isSql}}
 register_error_handlers(app)
+{{/isSql}}
 {{#entities}}
 app.include_router({{snake}}_router.router)
 {{/entities}}

@@ -61,3 +61,11 @@ test("rejects paths that leave the project", () => {
   }
   assert.doesNotThrow(() => assertSafePath("shop_api/models/product.py"));
 });
+
+test("requires every condition when 'when' is a list", async () => {
+  const files = await render([
+    { template: "tests.mustache", output: "a.py", when: ["modules.docker", "project.package"] },
+    { template: "tests.mustache", output: "b.py", when: ["modules.docker", "modules.tests"] },
+  ]);
+  assert.deepEqual(files.map((f) => f.path), ["a.py"]);
+});

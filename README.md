@@ -7,15 +7,23 @@ Specs, template engine and framework templates used by [stack-initializr](https:
 | Folder | Contents |
 |---|---|
 | `spec/` | JSON Schemas for each project type, examples and schema tests |
-| `engine/` | Normalizer that turns a spec into the model templates read |
+| `engine/` | Validates a spec, normalizes it, renders the templates and packs the ZIP |
 | `templates/` | Framework templates (FastAPI first), their type mappings (`framework.json`) and the [conventions](templates/CONVENTIONS.md) they share |
 
-## Run the spec tests
+## Generate a project
 
 ```sh
-cd spec
-npm install
-npm test
+cd engine && npm install && cd ..
+node engine/bin/generate.mjs spec/examples/backend/fastapi-shop.json shop.zip
+```
+
+Use a folder path instead of `shop.zip` to get the files unpacked.
+
+## Run the tests
+
+```sh
+cd spec && npm install && npm test
+cd ../engine && npm test
 ```
 
 ## License
