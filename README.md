@@ -6,8 +6,8 @@ Specs, template engine and framework templates used by [stack-initializr](https:
 
 | Folder | Contents |
 |---|---|
-| `spec/` | JSON Schemas for each project type, examples and schema tests |
-| `engine/` | Validates a spec, normalizes it, renders the templates and packs the ZIP |
+| `spec/` | JSON Schemas for each project type, the AI prompt, examples and schema tests |
+| `engine/` | Validates a spec (schema and semantic rules), builds the AI prompt, renders the templates and packs the ZIP |
 | `templates/` | Framework templates (FastAPI first), their type mappings (`framework.json`) and the [conventions](templates/CONVENTIONS.md) they share |
 
 ## Generate a project

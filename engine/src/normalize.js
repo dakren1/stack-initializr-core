@@ -1,7 +1,7 @@
 import { cases, kebab, pascal, pluralize, snake } from "./names.js";
 
 const DEFAULT_MAX_LENGTH = 255;
-const DEFAULT_PRECISION = 12;
+export const DEFAULT_PRECISION = 12;
 const DEFAULT_SCALE = 2;
 const DEFAULT_ID_TYPE = { sql: "long", mongodb: "objectId" };
 

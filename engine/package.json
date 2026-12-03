@@ -5,8 +5,13 @@
   "description": "Normalizes project specs and renders framework templates",
   "type": "module",
   "exports": {
+    "./generate": "./src/generate.js",
+    "./validator": "./src/validator.js",
     "./normalize": "./src/normalize.js",
-    "./names": "./src/names.js"
+    "./names": "./src/names.js",
+    "./parse": "./src/parse.js",
+    "./prompt": "./src/prompt.js",
+    "./zip": "./src/zip.js"
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\""

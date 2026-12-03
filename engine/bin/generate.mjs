@@ -3,7 +3,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createValidator, generate, SpecError } from "../src/generate.js";
+import { generate, SpecError } from "../src/generate.js";
+import { createValidator } from "../src/validator.js";
 import { createZip } from "../src/zip.js";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
