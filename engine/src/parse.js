@@ -1,3 +1,5 @@
+import { SpecError, issue } from "./issues.js";
+
 // AI answers often wrap the JSON in a code fence or add text around it.
 export function extractJson(text) {
   const fenced = /```(?:json)?\s*\n([\s\S]*?)```/i.exec(text);
@@ -10,15 +12,15 @@ export function extractJson(text) {
 
 export function parseSpecText(text) {
   const json = extractJson(text);
-  if (!json) throw new SyntaxError("The text is empty.");
+  if (!json) throw new SpecError([issue("", "empty-text")]);
   let value;
   try {
     value = JSON.parse(json);
   } catch (error) {
-    throw new SyntaxError(`This is not valid JSON: ${error.message}`);
+    throw new SpecError([issue("", "invalid-json", { detail: error.message })]);
   }
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw new SyntaxError("The JSON must be an object.");
+    throw new SpecError([issue("", "not-an-object")]);
   }
   return value;
 }

@@ -14,9 +14,13 @@ function issuesFor(spec) {
 }
 
 test("names unknown and missing fields", () => {
-  assert.deepEqual(issuesFor({ ...base, colour: "red" }), [{ path: "/", message: 'has an unknown field "colour"' }]);
+  assert.deepEqual(issuesFor({ ...base, colour: "red" }), [
+    { path: "/", code: "unknown-field", params: { field: "colour" }, message: 'has an unknown field "colour"' },
+  ]);
   const { name, ...noName } = base;
-  assert.deepEqual(issuesFor(noName), [{ path: "/", message: 'is missing the field "name"' }]);
+  assert.deepEqual(issuesFor(noName), [
+    { path: "/", code: "missing-field", params: { field: "name" }, message: 'is missing the field "name"' },
+  ]);
 });
 
 test("lists the allowed values of an enum", () => {
@@ -29,9 +33,18 @@ test("drops the if errors that only repeat the real one", () => {
   const spec = { ...base, entities: [{ name: "Product", fields: [{ name: "status", type: "enum" }] }] };
   spec.database = "sqlite";
   const issues = issuesFor(spec);
-  assert.deepEqual(issues, [{ path: "/entities/0/fields/0", message: 'is missing the field "values"' }]);
+  assert.deepEqual(issues, [
+    { path: "/entities/0/fields/0", code: "missing-field", params: { field: "values" }, message: 'is missing the field "values"' },
+  ]);
 });
 
 test("handles a missing error list", () => {
   assert.deepEqual(describeErrors(null), []);
+});
+
+test("gives codes to type, format and length errors", () => {
+  const codes = (spec) => issuesFor(spec).map((i) => i.code);
+  assert.deepEqual(codes({ ...base, name: 42 }), ["wrong-type"]);
+  assert.deepEqual(codes({ ...base, name: "Shop API" }), ["bad-format"]);
+  assert.deepEqual(codes({ ...base, name: "a".repeat(200) }), ["too-long"]);
 });

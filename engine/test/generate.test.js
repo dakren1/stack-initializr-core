@@ -26,7 +26,14 @@ test("rejects options the framework templates do not support yet", async () => {
   const spec = { ...load("../../spec/examples/backend/fastapi-shop.json"), modules: ["docker", "auth-jwt"] };
   await assert.rejects(generate(spec, { validate, loadFramework }), (error) => {
     assert.ok(error instanceof SpecError);
-    assert.deepEqual(error.issues, [{ path: "/modules/1", message: '"auth-jwt" is not supported by fastapi yet' }]);
+    assert.deepEqual(error.issues, [
+      {
+        path: "/modules/1",
+        code: "unsupported",
+        params: { value: "auth-jwt", framework: "fastapi" },
+        message: '"auth-jwt" is not supported by fastapi yet',
+      },
+    ]);
     return true;
   });
 });

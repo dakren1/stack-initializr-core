@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./generate": "./src/generate.js",
+    "./issues": "./src/issues.js",
     "./validator": "./src/validator.js",
     "./normalize": "./src/normalize.js",
     "./names": "./src/names.js",

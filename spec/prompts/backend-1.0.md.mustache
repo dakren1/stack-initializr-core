@@ -24,6 +24,7 @@ You are helping me describe a backend project for stack-initializr, a generator 
 
 - Entity names are singular PascalCase ("OrderItem"). Add "plural" only for irregular words ("person" -> "people").
 - Field and relation names are camelCase. Enum values are UPPER_SNAKE_CASE.
+- Write every name in English with plain ASCII letters, even if my description uses another language ("Loan", not "Prestamo").
 - Never add an "id" field. Each entity gets its id automatically; set "idType" to "uuid" only when I ask for it.
 - Model links between entities with "relations" of type "manyToOne" on the entity that holds the foreign key. The inverse list is generated on the target. For many-to-many, add a join entity with two manyToOne relations.
 - Use "decimal" for money, with "precision" and "scale". Use "text" for long free text and "string" with "maxLength" for short text.

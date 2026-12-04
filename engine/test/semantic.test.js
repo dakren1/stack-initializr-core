@@ -26,7 +26,12 @@ test("accepts every FastAPI example", () => {
 test("rejects a relation to an entity that does not exist", () => {
   const spec = { ...base, entities: [book({ relations: [{ type: "manyToOne", target: "Author", name: "author" }] })] };
   assert.deepEqual(specIssues(spec, config), [
-    { path: "/entities/0/relations/0/target", message: '"Author" is not an entity in this spec' },
+    {
+      path: "/entities/0/relations/0/target",
+      code: "unknown-target",
+      params: { target: "Author" },
+      message: '"Author" is not an entity in this spec',
+    },
   ]);
 });
 

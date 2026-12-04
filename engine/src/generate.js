@@ -1,15 +1,10 @@
 import { describeErrors } from "./errors.js";
+import { SpecError, issue } from "./issues.js";
 import { normalize } from "./normalize.js";
 import { renderProject } from "./render.js";
 import { modelIssues, specIssues } from "./semantic.js";
 
-// issues: [{ path, message }] ready to show to a person.
-export class SpecError extends Error {
-  constructor(issues) {
-    super(`Invalid spec:\n${issues.map((i) => `  ${i.path} ${i.message}`).join("\n")}`);
-    this.issues = issues;
-  }
-}
+export { SpecError };
 
 // Templates may lag behind the schema, so each framework lists what it can generate.
 export function unsupportedIssues(spec, config) {
@@ -18,11 +13,11 @@ export function unsupportedIssues(spec, config) {
   const issues = [];
   const database = spec.database ?? "none";
   if (!supports.database.includes(database)) {
-    issues.push({ path: "/database", message: `"${database}" is not supported by ${framework} yet` });
+    issues.push(issue("/database", "unsupported", { value: database, framework }));
   }
   (spec.modules ?? []).forEach((module, index) => {
     if (!supports.modules.includes(module)) {
-      issues.push({ path: `/modules/${index}`, message: `"${module}" is not supported by ${framework} yet` });
+      issues.push(issue(`/modules/${index}`, "unsupported", { value: module, framework }));
     }
   });
   return issues;
