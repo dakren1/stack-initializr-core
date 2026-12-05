@@ -17,15 +17,15 @@
     },
     "framework": {
       "description": "Backend framework. More frameworks are added as their templates are finished.",
-      "enum": ["fastapi"]
+      "enum": ["fastapi", "nestjs"]
     },
     "language": {
-      "description": "Programming language. Optional: each framework has one default. FastAPI only accepts \"python\".",
-      "enum": ["python"]
+      "description": "Programming language. Optional: each framework has one default. FastAPI only accepts \"python\" and NestJS only \"typescript\".",
+      "enum": ["python", "typescript"]
     },
     "build": {
-      "description": "Dependency and build tool. Optional: defaults to the framework's usual tool (FastAPI: \"uv\").",
-      "enum": ["uv", "pip"]
+      "description": "Dependency and build tool. Optional: defaults to the framework's usual tool (FastAPI: \"uv\", NestJS: \"npm\").",
+      "enum": ["uv", "pip", "npm"]
     },
     "name": {
       "description": "Project name in kebab-case, used for the folder and the package metadata. Example: \"shop-api\".",
@@ -35,7 +35,7 @@
       "maxLength": 50
     },
     "package": {
-      "description": "Root code package. Lowercase identifiers separated by dots. FastAPI accepts a single identifier with no dots (example: \"shop_api\"). Optional: derived from name when missing.",
+      "description": "Root code package. Lowercase identifiers separated by dots. FastAPI and NestJS accept a single identifier with no dots (example: \"shop_api\"). Optional: derived from name when missing.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
       "maxLength": 100
@@ -96,6 +96,17 @@
       "then": {
         "properties": {
           "language": { "const": "python" },
+          "build": { "enum": ["uv", "pip"] },
+          "package": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "framework": { "const": "nestjs" } } },
+      "then": {
+        "properties": {
+          "language": { "const": "typescript" },
+          "build": { "const": "npm" },
           "package": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
         }
       }

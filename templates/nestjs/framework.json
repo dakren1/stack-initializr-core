@@ -1,0 +1,49 @@
+{
+  "framework": "nestjs",
+  "supports": {
+    "database": ["none", "sqlite", "postgres", "mysql"],
+    "modules": ["docker", "cors", "tests"],
+    "$comment": "Templates may lag behind the schema; anything else is rejected before rendering."
+  },
+  "reserved": {
+    "names": [
+      "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum",
+      "export", "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null",
+      "return", "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with", "yield",
+      "let", "static", "implements", "interface", "package", "private", "protected", "public", "await", "constructor",
+      "prototype"
+    ],
+    "entities": ["App", "Prisma", "PrismaClient", "PrismaService", "Main"],
+    "$comment": "JavaScript reserved words, plus entity names that clash with the generated AppModule, Prisma and main.ts."
+  },
+  "defaults": {
+    "language": "typescript",
+    "build": "npm",
+    "architecture": "layered"
+  },
+  "literals": {
+    "true": "true",
+    "false": "false"
+  },
+  "constraints": {
+    "maxLength": "MaxLength",
+    "min": "Min",
+    "max": "Max"
+  },
+  "types": {
+    "string": { "lang": "string", "column": "String" },
+    "text": { "lang": "string", "column": "String" },
+    "integer": { "lang": "number", "column": "Int" },
+    "long": { "lang": "number", "column": "BigInt" },
+    "decimal": { "lang": "string", "column": "Decimal" },
+    "boolean": { "lang": "boolean", "column": "Boolean" },
+    "date": { "lang": "string", "column": "DateTime" },
+    "datetime": { "lang": "string", "column": "DateTime" },
+    "uuid": { "lang": "string", "column": "String" },
+    "enum": { "lang": "{enumClass}", "column": "{enumClass}" }
+  },
+  "idTypes": {
+    "long": { "lang": "number", "column": "Int @id @default(autoincrement())" },
+    "uuid": { "lang": "string", "column": "String @id @default(uuid())" }
+  }
+}

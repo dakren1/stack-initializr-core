@@ -1,0 +1,104 @@
+{
+  "specVersion": "1.0",
+  "projectType": "backend",
+  "framework": "nestjs",
+  "name": "store-pg-nest-api",
+  "description": "PostgreSQL case: uuid keys, enums, decimals, two relations to one entity",
+  "architecture": "layered",
+  "database": "postgres",
+  "modules": [
+    "docker",
+    "cors",
+    "tests"
+  ],
+  "entities": [
+    {
+      "name": "Customer",
+      "idType": "uuid",
+      "fields": [
+        {
+          "name": "fullName",
+          "type": "string",
+          "required": true,
+          "maxLength": 120
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "required": true,
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "price",
+          "type": "decimal",
+          "required": true,
+          "precision": 10,
+          "scale": 2,
+          "min": 0
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "values": [
+            "DRAFT",
+            "PUBLISHED"
+          ],
+          "default": "DRAFT"
+        },
+        {
+          "name": "releasedOn",
+          "type": "date"
+        },
+        {
+          "name": "restockedAt",
+          "type": "datetime"
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "OrderItem",
+      "fields": [
+        {
+          "name": "quantity",
+          "type": "integer",
+          "required": true,
+          "min": 1
+        }
+      ],
+      "relations": [
+        {
+          "type": "manyToOne",
+          "target": "Customer",
+          "name": "billingCustomer",
+          "required": true
+        },
+        {
+          "type": "manyToOne",
+          "target": "Customer",
+          "name": "shippingCustomer"
+        },
+        {
+          "type": "manyToOne",
+          "target": "Product",
+          "name": "product",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

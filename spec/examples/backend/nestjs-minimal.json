@@ -1,0 +1,6 @@
+{
+  "specVersion": "1.0",
+  "projectType": "backend",
+  "framework": "nestjs",
+  "name": "hello-nest-api"
+}
