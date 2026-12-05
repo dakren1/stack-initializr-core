@@ -1,0 +1,58 @@
+{
+  "framework": "laravel",
+  "supports": {
+    "database": ["none", "sqlite", "postgres", "mysql"],
+    "modules": ["docker", "cors", "tests"],
+    "$comment": "Templates may lag behind the schema; anything else is rejected before rendering."
+  },
+  "reserved": {
+    "names": [
+      "abstract", "and", "array", "as", "break", "callable", "case", "catch", "class", "clone", "const", "continue",
+      "declare", "default", "do", "echo", "else", "elseif", "empty", "enddeclare", "endfor", "endforeach", "endif",
+      "endswitch", "endwhile", "enum", "eval", "exit", "extends", "final", "finally", "fn", "for", "foreach",
+      "function", "global", "goto", "if", "implements", "include", "instanceof", "insteadof", "interface", "isset",
+      "list", "match", "namespace", "new", "or", "print", "private", "protected", "public", "readonly", "require",
+      "return", "static", "switch", "throw", "trait", "try", "unset", "use", "var", "while", "xor", "yield",
+      "attributes", "original", "changes", "casts", "connection", "table", "primary_key", "key_type", "incrementing",
+      "with", "with_count", "per_page", "exists", "was_recently_created", "relations", "touches", "timestamps",
+      "hidden", "visible", "fillable", "guarded", "appends", "dates", "date_format"
+    ],
+    "entities": [
+      "Model", "Controller", "Request", "Resource", "Collection", "Builder", "Factory", "Seeder", "Migration",
+      "Response", "Route", "Schema", "Blueprint", "Test", "TestCase", "User", "Object", "String", "Int", "Float",
+      "Bool", "Mixed", "Void", "Never", "Iterable", "Parent", "Self", "Static", "Null", "True", "False"
+    ],
+    "$comment": "PHP keywords, Eloquent model properties (compared in snake_case), and class names that clash with Laravel or PHP types."
+  },
+  "defaults": {
+    "language": "php",
+    "build": "composer",
+    "architecture": "layered"
+  },
+  "literals": {
+    "true": "true",
+    "false": "false"
+  },
+  "constraints": {
+    "maxLength": "max",
+    "min": "min",
+    "max": "max"
+  },
+  "types": {
+    "string": { "lang": "string", "column": "string" },
+    "text": { "lang": "string", "column": "text" },
+    "integer": { "lang": "int", "column": "integer" },
+    "long": { "lang": "int", "column": "bigInteger" },
+    "decimal": { "lang": "string", "column": "decimal" },
+    "boolean": { "lang": "bool", "column": "boolean" },
+    "date": { "lang": "string", "column": "date" },
+    "datetime": { "lang": "string", "column": "dateTimeTz" },
+    "uuid": { "lang": "string", "column": "uuid" },
+    "enum": { "lang": "string", "column": "string" }
+  },
+  "idTypes": {
+    "long": { "lang": "int", "column": "id" },
+    "uuid": { "lang": "string", "column": "uuid" }
+  },
+  "$comment": "column holds the Laravel migration Blueprint method; templates add the column name and arguments (maxLength, precision, scale)."
+}

@@ -34,6 +34,8 @@ const invalid = {
   "fastapi with npm": (s) => { s.build = "npm"; },
   "nestjs with python": (s) => { s.framework = "nestjs"; s.language = "python"; },
   "nestjs with uv": (s) => { s.framework = "nestjs"; s.build = "uv"; },
+  "laravel with typescript": (s) => { s.framework = "laravel"; s.language = "typescript"; },
+  "laravel with npm": (s) => { s.framework = "laravel"; s.build = "npm"; },
   "unknown top-level field": (s) => { s.author = "me"; },
   "name not kebab-case": (s) => { s.name = "ShopApi"; },
   "name with path traversal": (s) => { s.name = "../evil"; },

@@ -1,0 +1,6 @@
+{
+  "specVersion": "1.0",
+  "projectType": "backend",
+  "framework": "laravel",
+  "name": "hello-laravel-api"
+}
