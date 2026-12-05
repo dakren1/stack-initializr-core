@@ -8,8 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // One migration keeps the spec order, so a foreign key never points
-        // at a table created later in the same run.
+        // Two passes: create every table first, then add the foreign keys,
+        // so entity order and self relations never matter.
 {{#entities}}
 
         Schema::create('{{table}}', function (Blueprint $table): void {
@@ -28,18 +28,36 @@ return new class extends Migration
 {{#relations}}
             $table->{{#target.id.isUuid}}uuid{{/target.id.isUuid}}{{^target.id.isUuid}}unsignedBigInteger{{/target.id.isUuid}}('{{foreignKey}}'){{^required}}->nullable(){{/required}};
 {{/relations}}
-{{#relations}}
+        });
+{{/entities}}
+{{#entities}}
+{{#hasRelations}}
 
+        Schema::table('{{table}}', function (Blueprint $table): void {
+{{#relations}}
             $table->foreign('{{foreignKey}}')->references('id')->on('{{target.table}}')->restrict();
 {{/relations}}
         });
+{{/hasRelations}}
 {{/entities}}
     }
 
     public function down(): void
     {
+        // PostgreSQL refuses to drop a referenced table, so drop the keys first.
+        Schema::disableForeignKeyConstraints();
+{{#entities}}
+{{#hasRelations}}
+        Schema::table('{{table}}', function (Blueprint $table): void {
+{{#relations}}
+            $table->dropForeign(['{{foreignKey}}']);
+{{/relations}}
+        });
+{{/hasRelations}}
+{{/entities}}
 {{#entities}}
         Schema::dropIfExists('{{table}}');
 {{/entities}}
+        Schema::enableForeignKeyConstraints();
     }
 };
