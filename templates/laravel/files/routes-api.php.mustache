@@ -8,8 +8,15 @@ use Illuminate\Support\Facades\Route;
 {{#entities}}
 Route::get('{{path}}', [{{pascal}}Controller::class, 'index']);
 Route::post('{{path}}', [{{pascal}}Controller::class, 'store']);
+{{#id.isLong}}
+Route::get('{{path}}/{id}', [{{pascal}}Controller::class, 'show'])->whereNumber('id');
+Route::put('{{path}}/{id}', [{{pascal}}Controller::class, 'update'])->whereNumber('id');
+Route::delete('{{path}}/{id}', [{{pascal}}Controller::class, 'destroy'])->whereNumber('id');
+{{/id.isLong}}
+{{^id.isLong}}
 Route::get('{{path}}/{id}', [{{pascal}}Controller::class, 'show']);
 Route::put('{{path}}/{id}', [{{pascal}}Controller::class, 'update']);
 Route::delete('{{path}}/{id}', [{{pascal}}Controller::class, 'destroy']);
+{{/id.isLong}}
 
 {{/entities}}

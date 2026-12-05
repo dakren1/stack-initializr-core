@@ -22,6 +22,15 @@ class {{entity.pascal}} extends Model
 
     // The API never returns timestamps; they are not part of any spec.
     public $timestamps = false;
+
+    // Defaults live on the model too, so a created response shows them.
+    protected $attributes = [
+{{#entity.fields}}
+{{#hasDefault}}
+        '{{snake}}' => {{defaultLiteral}},
+{{/hasDefault}}
+{{/entity.fields}}
+    ];
 {{#entity.id.isUuid}}
 
     public $incrementing = false;

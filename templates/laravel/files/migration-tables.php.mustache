@@ -8,9 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('{{entity.table}}', function (Blueprint $table): void {
-            $table->{{entity.id.column}}('id'){{#entity.id.isUuid}}->primary(){{/entity.id.isUuid}};
-{{#entity.fields}}
+        // One migration keeps the spec order, so a foreign key never points
+        // at a table created later in the same run.
+{{#entities}}
+
+        Schema::create('{{table}}', function (Blueprint $table): void {
+            $table->{{id.column}}('id'){{#id.isUuid}}->primary(){{/id.isUuid}};
+{{#fields}}
 {{#isString}}
             $table->string('{{snake}}', {{maxLength}}){{^required}}->nullable(){{/required}}{{#hasDefault}}->default({{defaultLiteral}}){{/hasDefault}}{{#unique}}->unique(){{/unique}};
 {{/isString}}
@@ -20,19 +24,22 @@ return new class extends Migration
 {{^isString}}{{^isDecimal}}
             $table->{{column}}('{{snake}}'){{^required}}->nullable(){{/required}}{{#hasDefault}}->default({{defaultLiteral}}){{/hasDefault}}{{#unique}}->unique(){{/unique}};
 {{/isDecimal}}{{/isString}}
-{{/entity.fields}}
-{{#entity.relations}}
+{{/fields}}
+{{#relations}}
             $table->{{#target.id.isUuid}}uuid{{/target.id.isUuid}}{{^target.id.isUuid}}unsignedBigInteger{{/target.id.isUuid}}('{{foreignKey}}'){{^required}}->nullable(){{/required}};
-{{/entity.relations}}
-{{#entity.relations}}
+{{/relations}}
+{{#relations}}
 
             $table->foreign('{{foreignKey}}')->references('id')->on('{{target.table}}')->restrict();
-{{/entity.relations}}
+{{/relations}}
         });
+{{/entities}}
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('{{entity.table}}');
+{{#entities}}
+        Schema::dropIfExists('{{table}}');
+{{/entities}}
     }
 };
