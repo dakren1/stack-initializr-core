@@ -56,8 +56,10 @@ docker compose up --build
 ```
 {{/modules.docker}}
 
+{{#hasEntities}}
 ## Endpoints
 
 {{#entities}}
 - `{{path}}`: list, get, create, update and delete {{plural.title}}
 {{/entities}}
+{{/hasEntities}}
