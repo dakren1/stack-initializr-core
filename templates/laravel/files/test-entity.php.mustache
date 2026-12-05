@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\{{entity.pascal}};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class {{entity.pascal}}Test extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PATH = '{{entity.path}}';
+
+    private function assertSamePayload(array $payload, array $body): void
+    {
+        $this->assertArrayHasKey('id', $body);
+
+        foreach ($payload as $key => $value) {
+            $stored = $body[$key] ?? null;
+
+            // Decimals travel as strings, so compare them as numbers.
+            if (is_string($value) && is_numeric($value)) {
+                $this->assertIsString($stored, $key);
+                $this->assertEqualsWithDelta((float) $value, (float) $stored, 0.005, $key);
+
+                continue;
+            }
+
+            $this->assertSame($value, $stored, $key);
+        }
+    }
+
+    public function test_create_returns_created_entity(): void
+    {
+        $payload = $this->factory()->payload('{{entity.pascal}}');
+
+        $response = $this->postJson(self::PATH, $payload);
+
+        $response->assertCreated();
+        $this->assertSamePayload($payload, $response->json());
+    }
+
+    public function test_list_respects_limit_and_offset(): void
+    {
+        for ($index = 0; $index < 3; $index++) {
+            $this->factory()->create('{{entity.pascal}}');
+        }
+
+        $this->assertCount(3, $this->getJson(self::PATH)->json());
+        $this->assertCount(2, $this->getJson(self::PATH.'?limit=2')->json());
+        $this->assertCount(1, $this->getJson(self::PATH.'?limit=2&offset=2')->json());
+    }
+
+    public function test_get_returns_entity(): void
+    {
+        $created = $this->factory()->create('{{entity.pascal}}');
+
+        $this->getJson(self::PATH.'/'.$created['id'])->assertOk()->assertJsonPath('id', $created['id']);
+    }
+
+    public function test_get_missing_returns_404(): void
+    {
+        $this->getJson(self::PATH.'/'.$this->factory()->missingId('{{entity.pascal}}'))->assertNotFound();
+    }
+
+    public function test_update_changes_fields(): void
+    {
+        $created = $this->factory()->create('{{entity.pascal}}');
+        $changes = $this->factory()->fields('{{entity.pascal}}');
+
+        $response = $this->putJson(self::PATH.'/'.$created['id'], $changes);
+
+        $response->assertOk();
+        $this->assertSamePayload($changes, $response->json());
+    }
+
+    public function test_update_missing_returns_404(): void
+    {
+        $missing = self::PATH.'/'.$this->factory()->missingId('{{entity.pascal}}');
+
+        $this->putJson($missing, [])->assertNotFound();
+    }
+
+    public function test_delete_removes_entity(): void
+    {
+        $created = $this->factory()->create('{{entity.pascal}}');
+
+        $this->deleteJson(self::PATH.'/'.$created['id'])->assertNoContent();
+        $this->getJson(self::PATH.'/'.$created['id'])->assertNotFound();
+    }
+
+    public function test_delete_missing_returns_404(): void
+    {
+        $this->deleteJson(self::PATH.'/'.$this->factory()->missingId('{{entity.pascal}}'))->assertNotFound();
+    }
+
+    public function test_create_with_invalid_body_returns_422(): void
+    {
+        $this->postJson(self::PATH, [])->assertStatus(422);
+    }
+{{#entity.fields}}
+{{#unique}}
+
+    public function test_create_duplicate_{{snake}}_returns_409(): void
+    {
+        $payload = $this->factory()->payload('{{entity.pascal}}');
+
+        $this->postJson(self::PATH, $payload)->assertCreated();
+        $this->postJson(self::PATH, $payload)->assertStatus(409);
+    }
+{{/unique}}
+{{/entity.fields}}
+{{#entity.inverseRelations}}
+
+    public function test_delete_while_referenced_by_{{snake}}_returns_409(): void
+    {
+        $parent = $this->factory()->create('{{entity.pascal}}');
+        $this->factory()->create('{{source.pascal}}', ['{{foreignKeyCamel}}' => $parent['id']]);
+
+        $this->deleteJson(self::PATH.'/'.$parent['id'])->assertStatus(409);
+        $this->getJson(self::PATH.'/'.$parent['id'])->assertOk();
+    }
+{{/entity.inverseRelations}}
+{{#entity.relations}}
+
+    public function test_{{snake}}_relationship_roundtrip(): void
+    {
+        $item = $this->factory()->create('{{entity.pascal}}');
+        $related = $this->factory()->create('{{target.pascal}}');
+
+        {{entity.pascal}}::whereKey($item['id'])->update(['{{foreignKey}}' => $related['id']]);
+
+        $this->assertSame($related['id'], {{entity.pascal}}::find($item['id'])->{{foreignKey}});
+        $this->assertSame(
+            $related['id'],
+            $this->getJson(self::PATH.'/'.$item['id'])->json()['{{foreignKeyCamel}}'],
+        );
+    }
+
+    public function test_{{snake}}_with_unknown_id_returns_409(): void
+    {
+        $payload = $this->factory()->payload('{{entity.pascal}}', [
+            '{{foreignKeyCamel}}' => $this->factory()->missingId('{{target.pascal}}'),
+        ]);
+
+        $this->postJson(self::PATH, $payload)->assertStatus(409);
+    }
+{{/entity.relations}}
+}

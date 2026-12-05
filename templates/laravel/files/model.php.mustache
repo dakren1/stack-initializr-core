@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+{{#entity.id.isUuid}}
+use Illuminate\Support\Str;
+{{/entity.id.isUuid}}
+
+class {{entity.pascal}} extends Model
+{
+    protected $table = '{{entity.table}}';
+
+    protected $fillable = [
+{{#entity.fields}}
+        '{{snake}}',
+{{/entity.fields}}
+{{#entity.relations}}
+        '{{foreignKey}}',
+{{/entity.relations}}
+    ];
+
+    // The API never returns timestamps; they are not part of any spec.
+    public $timestamps = false;
+{{#entity.id.isUuid}}
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+{{/entity.id.isUuid}}
+
+    protected function casts(): array
+    {
+        return [
+{{#entity.fields}}
+{{#isDecimal}}
+            '{{snake}}' => 'decimal:{{scale}}',
+{{/isDecimal}}
+{{#isBoolean}}
+            '{{snake}}' => 'boolean',
+{{/isBoolean}}
+{{#isDate}}
+            '{{snake}}' => 'date',
+{{/isDate}}
+{{#isDatetime}}
+            '{{snake}}' => 'datetime',
+{{/isDatetime}}
+{{/entity.fields}}
+        ];
+    }
+{{#entity.id.isUuid}}
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $model): void {
+            $model->id ??= (string) Str::uuid();
+        });
+    }
+{{/entity.id.isUuid}}
+}

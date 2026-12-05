@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Exceptions\ApiException;
+use App\Models\{{entity.pascal}};
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
+
+class {{entity.pascal}}Repository
+{
+    public function list(int $limit, int $offset): Collection
+    {
+        return {{entity.pascal}}::query()->orderBy('id')->limit($limit)->offset($offset)->get();
+    }
+
+    public function find({{entity.id.lang}} $id): ?{{entity.pascal}}
+    {
+        return {{entity.pascal}}::find($id);
+    }
+
+    public function create(array $attributes): {{entity.pascal}}
+    {
+        try {
+            return {{entity.pascal}}::create($attributes);
+        } catch (QueryException $error) {
+            throw $this->asConflict($error, '{{entity.pascal}} violates a unique or reference rule');
+        }
+    }
+
+    public function save({{entity.pascal}} ${{entity.camel}}): void
+    {
+        try {
+            ${{entity.camel}}->save();
+        } catch (QueryException $error) {
+            throw $this->asConflict($error, '{{entity.pascal}} violates a unique or reference rule');
+        }
+    }
+
+    public function delete({{entity.pascal}} ${{entity.camel}}): void
+    {
+        try {
+            ${{entity.camel}}->delete();
+        } catch (QueryException $error) {
+            throw $this->asConflict($error, '{{entity.pascal}} is still referenced');
+        }
+    }
+
+    // Class 23 is the SQLSTATE of every integrity constraint violation.
+    private function asConflict(QueryException $error, string $detail): ApiException|QueryException
+    {
+        return str_starts_with((string) $error->getCode(), '23')
+            ? ApiException::conflict($detail)
+            : $error;
+    }
+}

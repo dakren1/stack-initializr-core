@@ -1,0 +1,14 @@
+<?php
+
+namespace Tests;
+
+use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Tests\Support\ApiFactory;
+
+abstract class TestCase extends BaseTestCase
+{
+    protected function factory(): ApiFactory
+    {
+        return new ApiFactory($this);
+    }
+}

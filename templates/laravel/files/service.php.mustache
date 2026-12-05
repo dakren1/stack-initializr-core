@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\ApiException;
+use App\Models\{{entity.pascal}};
+use App\Repositories\{{entity.pascal}}Repository;
+use Illuminate\Database\Eloquent\Collection;
+
+class {{entity.pascal}}Service
+{
+    public function __construct(private readonly {{entity.pascal}}Repository $repository)
+    {
+    }
+
+    public function list(int $limit, int $offset): Collection
+    {
+        return $this->repository->list($limit, $offset);
+    }
+
+    public function get({{entity.id.lang}} $id): {{entity.pascal}}
+    {
+        ${{entity.camel}} = $this->repository->find($id);
+
+        if (${{entity.camel}} === null) {
+            throw ApiException::notFound('{{entity.pascal}} not found');
+        }
+
+        return ${{entity.camel}};
+    }
+
+    public function create(array $payload): {{entity.pascal}}
+    {
+        return $this->repository->create($payload);
+    }
+
+    public function update({{entity.id.lang}} $id, array $payload): {{entity.pascal}}
+    {
+        ${{entity.camel}} = $this->get($id);
+        ${{entity.camel}}->fill($payload);
+        $this->repository->save(${{entity.camel}});
+
+        return ${{entity.camel}};
+    }
+
+    public function delete({{entity.id.lang}} $id): void
+    {
+        $this->repository->delete($this->get($id));
+    }
+}

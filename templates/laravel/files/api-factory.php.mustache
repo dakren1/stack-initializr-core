@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Support;
+
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ApiFactory
+{
+    // Static, so every payload in a process gets different values.
+    private static int $seed = 0;
+
+    private const PATHS = [
+{{#entities}}
+        '{{pascal}}' => '{{path}}',
+{{/entities}}
+    ];
+
+    private const RELATIONS = [
+{{#entities}}
+        '{{pascal}}' => [
+{{#relations}}
+            ['key' => '{{foreignKeyCamel}}', 'target' => '{{target.pascal}}', 'required' => {{#required}}true{{/required}}{{^required}}false{{/required}}],
+{{/relations}}
+        ],
+{{/entities}}
+    ];
+
+    private const MISSING_IDS = [
+{{#entities}}
+        '{{pascal}}' => {{#id.isUuid}}'00000000-0000-0000-0000-000000000000'{{/id.isUuid}}{{^id.isUuid}}999999{{/id.isUuid}},
+{{/entities}}
+    ];
+
+    public function __construct(private readonly TestCase $case)
+    {
+    }
+
+    public function path(string $entity): string
+    {
+        return self::PATHS[$entity];
+    }
+
+    /** A valid body; every call produces different values. */
+    public function fields(string $entity): array
+    {
+        $seed = ++self::$seed;
+
+        return match ($entity) {
+{{#entities}}
+            '{{pascal}}' => [
+{{#fields}}
+{{#isString}}
+                '{{camel}}' => "v{$seed}",
+{{/isString}}
+{{#isText}}
+                '{{camel}}' => "text {$seed}",
+{{/isText}}
+{{#isInteger}}
+                '{{camel}}' => $seed,
+{{/isInteger}}
+{{#isLong}}
+                '{{camel}}' => $seed,
+{{/isLong}}
+{{#isDecimal}}
+                '{{camel}}' => number_format(1.5 + $seed, {{scale}}),
+{{/isDecimal}}
+{{#isBoolean}}
+                '{{camel}}' => $seed % 2 === 0,
+{{/isBoolean}}
+{{#isDate}}
+                '{{camel}}' => '2026-01-01',
+{{/isDate}}
+{{#isDatetime}}
+                '{{camel}}' => '2026-01-01T10:00:00+00:00',
+{{/isDatetime}}
+{{#isUuid}}
+                '{{camel}}' => (string) Str::uuid(),
+{{/isUuid}}
+{{#isEnum}}
+                '{{camel}}' => '{{#enumValues}}{{#first}}{{value}}{{/first}}{{/enumValues}}',
+{{/isEnum}}
+{{/fields}}
+            ],
+{{/entities}}
+            default => [],
+        };
+    }
+
+    public function payload(string $entity, array $overrides = []): array
+    {
+        $data = $this->fields($entity);
+
+        foreach (self::RELATIONS[$entity] ?? [] as $relation) {
+            if ($relation['required']) {
+                $data[$relation['key']] = $this->create($relation['target'])['id'];
+            }
+        }
+
+        return array_merge($data, $overrides);
+    }
+
+    public function create(string $entity, array $overrides = []): array
+    {
+        $response = $this->case->postJson(self::PATHS[$entity], $this->payload($entity, $overrides));
+        $response->assertCreated();
+
+        return $response->json();
+    }
+
+    public function missingId(string $entity): int|string
+    {
+        return self::MISSING_IDS[$entity];
+    }
+}

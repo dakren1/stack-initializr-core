@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('{{entity.table}}', function (Blueprint $table): void {
+            $table->{{entity.id.column}}('id'){{#entity.id.isUuid}}->primary(){{/entity.id.isUuid}};
+{{#entity.fields}}
+{{#isString}}
+            $table->string('{{snake}}', {{maxLength}}){{^required}}->nullable(){{/required}}{{#hasDefault}}->default({{defaultLiteral}}){{/hasDefault}}{{#unique}}->unique(){{/unique}};
+{{/isString}}
+{{#isDecimal}}
+            $table->decimal('{{snake}}', {{precision}}, {{scale}}){{^required}}->nullable(){{/required}}{{#hasDefault}}->default({{defaultLiteral}}){{/hasDefault}}{{#unique}}->unique(){{/unique}};
+{{/isDecimal}}
+{{^isString}}{{^isDecimal}}
+            $table->{{column}}('{{snake}}'){{^required}}->nullable(){{/required}}{{#hasDefault}}->default({{defaultLiteral}}){{/hasDefault}}{{#unique}}->unique(){{/unique}};
+{{/isDecimal}}{{/isString}}
+{{/entity.fields}}
+{{#entity.relations}}
+            $table->{{#target.id.isUuid}}uuid{{/target.id.isUuid}}{{^target.id.isUuid}}unsignedBigInteger{{/target.id.isUuid}}('{{foreignKey}}'){{^required}}->nullable(){{/required}};
+{{/entity.relations}}
+{{#entity.relations}}
+
+            $table->foreign('{{foreignKey}}')->references('id')->on('{{target.table}}')->restrict();
+{{/entity.relations}}
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('{{entity.table}}');
+    }
+};

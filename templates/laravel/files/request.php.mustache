@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+{{#entity.hasEnums}}
+use Illuminate\Validation\Rule;
+{{/entity.hasEnums}}
+
+class {{entity.pascal}}Request extends FormRequest
+{
+    public function rules(): array
+    {
+        $rules = [
+{{#entity.fields}}
+{{#isString}}
+            '{{camel}}' => ['nullable', 'string', 'max:{{maxLength}}'],
+{{/isString}}
+{{#isText}}
+            '{{camel}}' => ['nullable', 'string'],
+{{/isText}}
+{{#isEnum}}
+            '{{camel}}' => ['nullable', Rule::in([
+{{#enumValues}}
+                '{{value}}',
+{{/enumValues}}
+            ])],
+{{/isEnum}}
+{{#isBoolean}}
+            '{{camel}}' => ['nullable', 'boolean'],
+{{/isBoolean}}
+{{#isDate}}
+            '{{camel}}' => ['nullable', 'date'],
+{{/isDate}}
+{{#isDatetime}}
+            '{{camel}}' => ['nullable', 'date'],
+{{/isDatetime}}
+{{#isUuid}}
+            '{{camel}}' => ['nullable', 'uuid'],
+{{/isUuid}}
+{{#isDecimal}}
+            '{{camel}}' => ['nullable', 'numeric'{{#constraints}}, '{{name}}:{{value}}'{{/constraints}}],
+{{/isDecimal}}
+{{#isInteger}}
+            '{{camel}}' => ['nullable', 'integer'{{#constraints}}, '{{name}}:{{value}}'{{/constraints}}],
+{{/isInteger}}
+{{#isLong}}
+            '{{camel}}' => ['nullable', 'integer'{{#constraints}}, '{{name}}:{{value}}'{{/constraints}}],
+{{/isLong}}
+{{/entity.fields}}
+{{#entity.relations}}
+            '{{foreignKeyCamel}}' => ['nullable', '{{#target.id.isUuid}}uuid{{/target.id.isUuid}}{{^target.id.isUuid}}integer{{/target.id.isUuid}}'],
+{{/entity.relations}}
+        ];
+
+        // A write needs every required value; a partial update does not.
+        if ($this->isMethod('post')) {
+{{#entity.fields}}
+{{#required}}
+            $rules['{{camel}}'][] = 'required';
+{{/required}}
+{{/entity.fields}}
+{{#entity.relations}}
+{{#required}}
+            $rules['{{foreignKeyCamel}}'][] = 'required';
+{{/required}}
+{{/entity.relations}}
+        }
+
+        return $rules;
+    }
+
+    /** camelCase input to model columns; keys the client did not send stay out. */
+    public function payload(): array
+    {
+        $data = $this->validated();
+        $payload = [];
+
+        foreach ([
+{{#entity.fields}}
+            '{{camel}}' => '{{snake}}',
+{{/entity.fields}}
+{{#entity.relations}}
+            '{{foreignKeyCamel}}' => '{{foreignKey}}',
+{{/entity.relations}}
+        ] as $input => $column) {
+            if (array_key_exists($input, $data) && $data[$input] !== null) {
+                $payload[$column] = $data[$input];
+            }
+        }
+
+        return $payload;
+    }
+}

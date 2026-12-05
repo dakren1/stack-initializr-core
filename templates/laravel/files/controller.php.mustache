@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\{{entity.pascal}}Request;
+use App\Http\Resources\{{entity.pascal}}Resource;
+use App\Services\{{entity.pascal}}Service;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Symfony\Component\HttpFoundation\Response;
+
+class {{entity.pascal}}Controller extends Controller
+{
+    public function __construct(private readonly {{entity.pascal}}Service $service)
+    {
+    }
+
+    public function index(Request $request): JsonResource
+    {
+        $query = $request->validate([
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:200'],
+            'offset' => ['sometimes', 'integer', 'min:0'],
+        ]);
+
+        return {{entity.pascal}}Resource::collection(
+            $this->service->list((int) ($query['limit'] ?? 50), (int) ($query['offset'] ?? 0)),
+        );
+    }
+
+    public function show({{entity.id.lang}} $id): JsonResource
+    {
+        return new {{entity.pascal}}Resource($this->service->get($id));
+    }
+
+    public function store({{entity.pascal}}Request $request): JsonResponse
+    {
+        return {{entity.pascal}}Resource::make($this->service->create($request->payload()))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function update({{entity.pascal}}Request $request, {{entity.id.lang}} $id): JsonResponse
+    {
+        return {{entity.pascal}}Resource::make($this->service->update($id, $request->payload()))->response();
+    }
+
+    public function destroy({{entity.id.lang}} $id): Response
+    {
+        $this->service->delete($id);
+
+        return response()->noContent();
+    }
+}

@@ -1,0 +1,63 @@
+# {{project.title}}
+
+{{project.description}}
+
+Laravel {{#isSql}}and Eloquent{{/isSql}}{{^isSql}}without persistence{{/isSql}}. Built with [Composer](https://getcomposer.org).
+
+## Run
+
+```sh
+composer install
+php artisan key:generate --force
+php artisan serve
+```
+
+{{#isSql}}
+## Database
+
+`DB_CONNECTION` selects the connection: `sqlite`, `pgsql` or `mysql`. The `DB_*` variables
+(`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`) configure it, and `.env` holds
+the defaults set at generation time.
+
+Schema changes go through migrations:
+
+```sh
+php artisan make:migration describe_the_change
+php artisan migrate
+```
+{{/isSql}}
+{{#modules.cors}}
+
+## CORS
+
+Set `CORS_ORIGINS` to a comma-separated list of allowed origins (default `http://localhost:3000`).
+{{/modules.cors}}
+{{#modules.tests}}
+
+## Test
+
+```sh
+php artisan test
+```
+{{#isSqlite}}
+The tests run on an in-memory SQLite database.
+{{/isSqlite}}
+{{^isSqlite}}
+The tests reuse the configured database and rebuild its tables, so point `DB_DATABASE` at a
+scratch database.
+{{/isSqlite}}
+{{/modules.tests}}
+{{#modules.docker}}
+
+## Docker
+
+```sh
+docker compose up --build
+```
+{{/modules.docker}}
+
+## Endpoints
+
+{{#entities}}
+- `{{path}}`: list, get, create, update and delete {{plural.title}}
+{{/entities}}

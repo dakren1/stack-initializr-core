@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class {{entity.pascal}}Resource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+{{#entity.fields}}
+{{#isDate}}
+            '{{camel}}' => $this->{{snake}}?->format('Y-m-d'),
+{{/isDate}}
+{{#isDatetime}}
+            '{{camel}}' => $this->{{snake}}?->toIso8601String(),
+{{/isDatetime}}
+{{^isDate}}{{^isDatetime}}
+            '{{camel}}' => $this->{{snake}},
+{{/isDatetime}}{{/isDate}}
+{{/entity.fields}}
+{{#entity.relations}}
+            '{{foreignKeyCamel}}' => $this->{{foreignKey}},
+{{/entity.relations}}
+        ];
+    }
+}

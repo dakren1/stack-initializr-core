@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Exceptions;
+
+use RuntimeException;
+
+class ApiException extends RuntimeException
+{
+    private function __construct(private readonly string $detail, private readonly int $status)
+    {
+        parent::__construct($detail);
+    }
+
+    public static function notFound(string $detail): self
+    {
+        return new self($detail, 404);
+    }
+
+    public static function conflict(string $detail): self
+    {
+        return new self($detail, 409);
+    }
+
+    public function detail(): string
+    {
+        return $this->detail;
+    }
+
+    public function status(): int
+    {
+        return $this->status;
+    }
+}

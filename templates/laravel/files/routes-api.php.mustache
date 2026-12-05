@@ -1,0 +1,15 @@
+<?php
+
+{{#entities}}
+use App\Http\Controllers\{{pascal}}Controller;
+{{/entities}}
+use Illuminate\Support\Facades\Route;
+
+{{#entities}}
+Route::get('{{path}}', [{{pascal}}Controller::class, 'index']);
+Route::post('{{path}}', [{{pascal}}Controller::class, 'store']);
+Route::get('{{path}}/{id}', [{{pascal}}Controller::class, 'show']);
+Route::put('{{path}}/{id}', [{{pascal}}Controller::class, 'update']);
+Route::delete('{{path}}/{id}', [{{pascal}}Controller::class, 'destroy']);
+
+{{/entities}}

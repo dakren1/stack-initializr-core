@@ -1,0 +1,36 @@
+<?php
+
+use App\Exceptions\ApiException;
+{{#modules.cors}}
+use Illuminate\Http\Middleware\HandleCors;
+use Illuminate\Foundation\Configuration\Middleware;
+{{/modules.cors}}
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Validation\ValidationException;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: '',
+    )
+    // Calling withMiddleware is what installs the default groups; api routes need "api".
+    ->withMiddleware(function ({{#modules.cors}}Middleware {{/modules.cors}}$middleware): void {
+{{#modules.cors}}
+        $middleware->append(HandleCors::class);
+{{/modules.cors}}
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Expected client errors must not fill the log with stack traces.
+        $exceptions->dontReport([ApiException::class, ValidationException::class]);
+
+        $exceptions->render(fn (ApiException $error) => response()->json(
+            ['detail' => $error->detail()],
+            $error->status(),
+        ));
+
+        $exceptions->render(fn (ValidationException $error) => response()->json(
+            ['detail' => $error->getMessage()],
+            422,
+        ));
+    })->create();
