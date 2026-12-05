@@ -8,7 +8,7 @@ Specs, template engine and framework templates used by [stack-initializr](https:
 |---|---|
 | `spec/` | JSON Schemas for each project type, the AI prompt, examples and schema tests |
 | `engine/` | Validates a spec (schema and semantic rules), builds the AI prompt, renders the templates and packs the ZIP |
-| `templates/` | Framework templates (FastAPI first), their type mappings (`framework.json`) and the [conventions](templates/CONVENTIONS.md) they share |
+| `templates/` | Framework templates (FastAPI, NestJS and Laravel), their type mappings (`framework.json`) and the [conventions](templates/CONVENTIONS.md) they share |
 
 ## Generate a project
 
@@ -17,7 +17,8 @@ cd engine && npm install && cd ..
 node engine/bin/generate.mjs spec/examples/backend/fastapi-shop.json shop.zip
 ```
 
-Use a folder path instead of `shop.zip` to get the files unpacked.
+Use a folder path instead of `shop.zip` to get the files unpacked. The other examples in `spec/examples/backend/`
+(`nestjs-*.json`, `laravel-*.json`) work the same way.
 
 ## Run the tests
 
