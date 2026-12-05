@@ -1,0 +1,184 @@
+import { randomUUID } from "node:crypto";
+import type { INestApplication } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import request from "supertest";
+
+export type FieldType = "string" | "text" | "integer" | "long" | "decimal" | "boolean" | "date" | "datetime" | "uuid" | "enum";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Body = Record<string, any>;
+
+export type FieldInfo = {
+  name: string;
+  type: FieldType;
+  required: boolean;
+  unique: boolean;
+  maxLength: number;
+  precision: number;
+  scale: number;
+  enumValues: string[];
+  constraints: Array<{ name: string; value: number }>;
+  defaultValue?: unknown;
+};
+
+export type EntityInfo = {
+  path: string;
+  idType: "long" | "uuid";
+  fields: FieldInfo[];
+  relations: Array<{ key: string; target: string; required: boolean }>;
+};
+
+export const ENTITIES: Record<string, EntityInfo> = {
+{{#entities}}
+  {{pascal}}: {
+    path: "{{path}}",
+    idType: "{{id.type}}",
+    fields: [
+{{#fields}}
+      {
+        name: "{{camel}}",
+        type: "{{type}}",
+        required: {{#required}}true{{/required}}{{^required}}false{{/required}},
+        unique: {{#unique}}true{{/unique}}{{^unique}}false{{/unique}},
+        maxLength: {{#isString}}{{maxLength}}{{/isString}}{{^isString}}0{{/isString}},
+        precision: {{#isDecimal}}{{precision}}{{/isDecimal}}{{^isDecimal}}0{{/isDecimal}},
+        scale: {{#isDecimal}}{{scale}}{{/isDecimal}}{{^isDecimal}}0{{/isDecimal}},
+        enumValues: [{{#enumValues}}"{{value}}"{{^last}}, {{/last}}{{/enumValues}}],
+        constraints: [{{#constraints}}{ name: "{{name}}", value: {{value}} }{{^last}}, {{/last}}{{/constraints}}],
+{{#hasDefault}}
+        defaultValue: {{defaultLiteral}},
+{{/hasDefault}}
+      },
+{{/fields}}
+    ],
+    relations: [
+{{#relations}}
+      { key: "{{foreignKeyCamel}}", target: "{{target.pascal}}", required: {{#required}}true{{/required}}{{^required}}false{{/required}} },
+{{/relations}}
+    ],
+  },
+{{/entities}}
+};
+
+let counter = 1;
+
+// Keeps a number inside the Min and Max constraints of a field.
+function fit(value: number, field: FieldInfo): number {
+  return field.constraints.reduce((result, { name, value: limit }) => {
+    if (name === "Min") return Math.max(result, Math.ceil(limit));
+    if (name === "Max") return Math.min(result, Math.floor(limit));
+    return result;
+  }, value);
+}
+
+function decimalValue(field: FieldInfo, seed: number): string {
+  const whole = fit(seed % 10 ** (field.precision - field.scale), field);
+  if (field.scale === 0) return String(whole);
+  const max = field.constraints.find((constraint) => constraint.name === "Max");
+  const fraction = max !== undefined && whole >= max.value ? "0" : "5";
+  return `${whole}.${fraction.padEnd(field.scale, "0")}`;
+}
+
+export function fieldValue(field: FieldInfo, seed: number): unknown {
+  switch (field.type) {
+    case "string":
+      return `v${seed}`.slice(0, field.maxLength);
+    case "text":
+      return `text ${seed}`;
+    case "integer":
+    case "long":
+      return fit(seed, field);
+    case "decimal":
+      return decimalValue(field, seed);
+    case "boolean":
+      return seed % 2 === 0;
+    case "date":
+      return new Date(Date.UTC(2026, 0, 1 + seed)).toISOString().slice(0, 10);
+    case "datetime":
+      return new Date(Date.UTC(2026, 0, 1, 10, 0, seed)).toISOString();
+    case "uuid":
+      return randomUUID();
+    case "enum":
+      return field.enumValues[seed % field.enumValues.length];
+  }
+}
+
+// A value of the right JSON type that the API must reject.
+export function invalidValue(field: FieldInfo): unknown {
+  const invalid: Record<FieldType, unknown> = {
+    string: 123,
+    text: 123,
+    integer: "not-a-number",
+    long: "not-a-number",
+    decimal: "not-a-decimal",
+    boolean: "not-a-boolean",
+    date: "2026-02-30",
+    datetime: "not-a-date",
+    uuid: "not-a-uuid",
+    enum: "NOT_A_VALUE",
+  };
+  return invalid[field.type];
+}
+
+// A value that breaks one constraint (Min, Max or MaxLength) of a field.
+export function constraintBreaker(field: FieldInfo, constraint: { name: string; value: number }): unknown {
+  if (constraint.name === "MaxLength") return "x".repeat(constraint.value + 1);
+  const broken = constraint.name === "Min" ? constraint.value - 1 : constraint.value + 1;
+  return field.type === "decimal" ? String(broken) : broken;
+}
+
+export function buildFields(entity: string, seed?: number): Body {
+  const number = seed ?? counter++;
+  return Object.fromEntries(ENTITIES[entity].fields.map((field) => [field.name, fieldValue(field, number)]));
+}
+
+export function missingId(entity: string): string | number {
+  return ENTITIES[entity].idType === "uuid" ? randomUUID() : 999999;
+}
+
+// Required relations get a fresh target row; optional ones stay empty.
+export async function buildPayload(app: INestApplication, entity: string, overrides: Body = {}): Promise<Body> {
+  const payload = buildFields(entity);
+  for (const relation of ENTITIES[entity].relations) {
+    if (relation.required) payload[relation.key] = (await create(app, relation.target)).id;
+  }
+  return { ...payload, ...overrides };
+}
+
+export async function create(app: INestApplication, entity: string, overrides: Body = {}): Promise<Body> {
+  const response = await request(app.getHttpServer())
+    .post(ENTITIES[entity].path)
+    .send(await buildPayload(app, entity, overrides));
+  if (response.status !== 201) throw new Error(`Creating ${entity} returned ${response.status}: ${response.text}`);
+  return response.body;
+}
+
+function sameValue(field: FieldInfo, expected: unknown, actual: unknown): boolean {
+  if (field.type === "decimal") return new Prisma.Decimal(String(expected)).equals(new Prisma.Decimal(String(actual)));
+  if (field.type === "datetime") return new Date(String(expected)).getTime() === new Date(String(actual)).getTime();
+  return expected === actual;
+}
+
+// Returns the names of the fields whose response value differs from the payload.
+export function mismatches(entity: string, payload: Body, body: Body): string[] {
+  const fields = ENTITIES[entity].fields.filter((field) => field.name in payload);
+  const wrong = fields.filter((field) => !sameValue(field, payload[field.name], body[field.name])).map((f) => f.name);
+  const keys = ENTITIES[entity].relations.map((relation) => relation.key).filter((key) => key in payload);
+  return [...wrong, ...keys.filter((key) => payload[key] !== body[key])];
+}
+
+const SHAPES: Partial<Record<FieldType, (field: FieldInfo, value: unknown) => boolean>> = {
+  decimal: (field, value) => typeof value === "string" && new RegExp(`^-?\\d+${field.scale > 0 ? `\\.\\d{${field.scale}}` : ""}$`).test(value),
+  date: (_field, value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
+  datetime: (_field, value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(value),
+  long: (_field, value) => typeof value === "number",
+  integer: (_field, value) => typeof value === "number",
+  boolean: (_field, value) => typeof value === "boolean",
+};
+
+// Returns the fields whose JSON type or format is wrong (null is fine for optional fields).
+export function badShapes(entity: string, body: Body): string[] {
+  return ENTITIES[entity].fields
+    .filter((field) => !(body[field.name] === null && !field.required))
+    .filter((field) => SHAPES[field.type]?.(field, body[field.name]) === false)
+    .map((field) => field.name);
+}

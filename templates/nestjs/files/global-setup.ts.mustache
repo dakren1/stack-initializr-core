@@ -1,0 +1,20 @@
+import { execSync } from "node:child_process";
+{{#isSqlite}}
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+{{/isSqlite}}
+
+// Runs once: picks the test database and applies the shipped migrations to it.
+export default function globalSetup(): void {
+{{#isSqlite}}
+  const file = join(tmpdir(), `test-${randomUUID()}.db`).replaceAll("\\", "/");
+  process.env.DATABASE_URL = `file:${file}`;
+{{/isSqlite}}
+{{^isSqlite}}
+  if (!process.env.DATABASE_URL) {
+    throw new Error("Set DATABASE_URL to a scratch database: the tests delete every row in it");
+  }
+{{/isSqlite}}
+  execSync("npx prisma migrate deploy", { stdio: "inherit", env: process.env });
+}

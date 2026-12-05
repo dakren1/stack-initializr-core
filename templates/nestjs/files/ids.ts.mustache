@@ -1,0 +1,22 @@
+import { ArgumentMetadata, Injectable, ParseUUIDPipe, PipeTransform } from "@nestjs/common";
+import { NotFoundError, ValidationError } from "./errors";
+
+const MAX_INT32 = 2147483647;
+
+// Integer ids must be digits; a number past the id column range cannot exist, so it is a 404.
+@Injectable()
+export class IntIdPipe implements PipeTransform<string, number> {
+  transform(value: string, _metadata: ArgumentMetadata): number {
+    if (!/^\d+$/.test(value)) throw new ValidationError("id must be an integer");
+    const id = Number(value);
+    if (id > MAX_INT32) throw new NotFoundError("Not found");
+    return id;
+  }
+}
+
+@Injectable()
+export class UuidIdPipe extends ParseUUIDPipe {
+  constructor() {
+    super({ exceptionFactory: () => new ValidationError("id must be a UUID") });
+  }
+}

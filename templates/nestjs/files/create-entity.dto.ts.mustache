@@ -1,0 +1,53 @@
+import { IsBoolean, IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from "class-validator";
+{{#entity.enums}}
+import { {{enumClass}} } from "@prisma/client";
+{{/entity.enums}}
+import { DecimalMax, DecimalMin, IsDateOnly, IsDecimalString, IsInt32, IsSafeLong } from "../../common/validators";
+
+export class Create{{entity.pascal}}Dto {
+{{#entity.fields}}
+{{#optional}}
+  @IsOptional()
+{{/optional}}
+{{#isString}}
+  @IsString(){{#constraints}} @{{name}}({{value}}){{/constraints}}
+{{/isString}}
+{{#isText}}
+  @IsString()
+{{/isText}}
+{{#isInteger}}
+  @IsInt32(){{#constraints}} @{{name}}({{value}}){{/constraints}}
+{{/isInteger}}
+{{#isLong}}
+  @IsSafeLong(){{#constraints}} @{{name}}({{value}}){{/constraints}}
+{{/isLong}}
+{{#isDecimal}}
+  @IsDecimalString({{precision}}, {{scale}}){{#constraints}} @Decimal{{name}}({{value}}){{/constraints}}
+{{/isDecimal}}
+{{#isBoolean}}
+  @IsBoolean()
+{{/isBoolean}}
+{{#isDate}}
+  @IsDateOnly()
+{{/isDate}}
+{{#isDatetime}}
+  @IsISO8601({ strict: true })
+{{/isDatetime}}
+{{#isUuid}}
+  @IsUUID()
+{{/isUuid}}
+{{#isEnum}}
+  @IsEnum({{enumClass}})
+{{/isEnum}}
+  {{camel}}{{#optional}}?{{/optional}}: {{lang}}{{#hasDefault}} = {{#isDecimal}}String({{defaultLiteral}}){{/isDecimal}}{{^isDecimal}}{{defaultLiteral}}{{/isDecimal}}{{/hasDefault}};
+
+{{/entity.fields}}
+{{#entity.relations}}
+{{#optional}}
+  @IsOptional()
+{{/optional}}
+  @{{#target.id.isUuid}}IsUUID(){{/target.id.isUuid}}{{#target.id.isLong}}IsInt32(){{/target.id.isLong}}
+  {{foreignKeyCamel}}{{#optional}}?{{/optional}}: {{target.id.lang}};
+
+{{/entity.relations}}
+}

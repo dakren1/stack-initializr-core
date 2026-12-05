@@ -1,0 +1,27 @@
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from "@nestjs/common";
+import { AppError } from "./errors";
+
+// The slice of the express response this filter uses.
+type JsonResponse = { status(code: number): { json(body: unknown): void } };
+
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const response = host.switchToHttp().getResponse<JsonResponse>();
+
+    if (exception instanceof AppError) {
+      response.status(exception.getStatus()).json({ detail: exception.detail });
+      return;
+    }
+    if (exception instanceof HttpException) {
+      // Malformed JSON arrives as 400; the API reports bad input as 422.
+      const status = exception.getStatus() === HttpStatus.BAD_REQUEST ? HttpStatus.UNPROCESSABLE_ENTITY : exception.getStatus();
+      response.status(status).json({ detail: exception.message });
+      return;
+    }
+    this.logger.error(exception);
+    response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({ detail: "Internal server error" });
+  }
+}

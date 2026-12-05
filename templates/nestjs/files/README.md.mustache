@@ -1,0 +1,77 @@
+# {{project.title}}
+
+{{project.description}}
+
+NestJS 11, TypeScript and Prisma{{#isSql}} with {{#isSqlite}}SQLite{{/isSqlite}}{{#isPostgres}}PostgreSQL{{/isPostgres}}{{#isMysql}}MySQL{{/isMysql}}{{/isSql}}. Built with npm and Node 24.
+
+## Run
+
+```sh
+npm install
+{{#isSql}}
+npx prisma migrate deploy
+{{/isSql}}
+npm run start:dev
+```
+
+The API listens on http://localhost:3000.
+{{#isSql}}
+
+## Database
+
+`DATABASE_URL` selects the database. The default comes from `.env`:
+
+{{#isSqlite}}- SQLite: `file:./dev.db` (relative to `prisma/`)
+{{/isSqlite}}{{#isPostgres}}- PostgreSQL: `postgresql://app:app@localhost:5432/app`
+{{/isPostgres}}{{#isMysql}}- MySQL: `mysql://app:app@localhost:3306/app`
+{{/isMysql}}
+
+The initial migration lives in `prisma/migrations`. Apply it with:
+
+```sh
+npx prisma migrate deploy
+```
+
+Schema changes go through Prisma:
+
+```sh
+npx prisma migrate dev --name describe_the_change
+```
+{{/isSql}}
+{{#modules.cors}}
+
+## CORS
+
+Set `CORS_ORIGINS` to a comma-separated list of allowed origins (default `http://localhost:3000`).
+{{/modules.cors}}
+{{#modules.tests}}
+
+## Test
+
+```sh
+npm test
+```
+{{#isSql}}
+{{^isSqlite}}
+
+Set `DATABASE_URL` to a scratch database first: the tests apply the migrations to it and delete all rows between tests.
+{{/isSqlite}}
+{{/isSql}}
+{{/modules.tests}}
+
+{{#modules.docker}}
+## Docker
+
+```sh
+docker compose up --build
+```
+
+{{/modules.docker}}
+## Endpoints
+
+{{#entities}}
+- `{{path}}`: list, get, create, update and delete {{plural.title}}
+{{/entities}}
+{{^hasEntities}}
+No entities: this project starts and serves no routes.
+{{/hasEntities}}

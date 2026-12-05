@@ -1,0 +1,82 @@
+{{#isSqlite}}
+{{#entities}}
+-- CreateTable
+CREATE TABLE "{{table}}" (
+    "id" {{#id.isUuid}}TEXT NOT NULL PRIMARY KEY{{/id.isUuid}}{{#id.isLong}}INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT{{/id.isLong}},
+{{#fields}}
+    "{{snake}}" {{#isEnum}}TEXT{{/isEnum}}{{^isEnum}}{{#isString}}TEXT{{/isString}}{{#isText}}TEXT{{/isText}}{{#isInteger}}INTEGER{{/isInteger}}{{#isLong}}BIGINT{{/isLong}}{{#isDecimal}}DECIMAL{{/isDecimal}}{{#isBoolean}}BOOLEAN{{/isBoolean}}{{#isDate}}DATETIME{{/isDate}}{{#isDatetime}}DATETIME{{/isDatetime}}{{#isUuid}}TEXT{{/isUuid}}{{/isEnum}}{{#required}} NOT NULL{{/required}}{{^last}},{{/last}}{{#hasRelations}}{{#last}},{{/last}}{{/hasRelations}}
+{{/fields}}
+{{#relations}}
+    "{{foreignKey}}" {{#target.id.isLong}}INTEGER{{/target.id.isLong}}{{#target.id.isUuid}}TEXT{{/target.id.isUuid}}{{#required}} NOT NULL{{/required}},
+{{/relations}}
+{{#relations}}
+    CONSTRAINT "{{table}}_{{foreignKey}}_fkey" FOREIGN KEY ("{{foreignKey}}") REFERENCES "{{target.table}}" ("id") ON DELETE RESTRICT ON UPDATE CASCADE{{^last}},{{/last}}
+{{/relations}}
+);
+{{/entities}}
+{{#entities}}
+{{#fields}}
+{{#unique}}
+-- CreateIndex
+CREATE UNIQUE INDEX "{{table}}_{{snake}}_key" ON "{{table}}"("{{snake}}");
+{{/unique}}
+{{/fields}}
+{{/entities}}
+{{/isSqlite}}
+{{#isPostgres}}
+{{#entities}}
+{{#enums}}
+-- CreateEnum
+CREATE TYPE "{{enumClass}}" AS ENUM ({{#enumValues}}'{{value}}'{{^last}}, {{/last}}{{/enumValues}});
+{{/enums}}
+{{/entities}}
+{{#entities}}
+-- CreateTable
+CREATE TABLE "{{table}}" (
+    "id" {{#id.isUuid}}TEXT{{/id.isUuid}}{{#id.isLong}}SERIAL{{/id.isLong}} NOT NULL,
+{{#fields}}
+    "{{snake}}" {{#isEnum}}"{{enumClass}}"{{/isEnum}}{{^isEnum}}{{#isString}}VARCHAR({{maxLength}}){{/isString}}{{#isText}}TEXT{{/isText}}{{#isInteger}}INTEGER{{/isInteger}}{{#isLong}}BIGINT{{/isLong}}{{#isDecimal}}DECIMAL({{precision}},{{scale}}){{/isDecimal}}{{#isBoolean}}BOOLEAN{{/isBoolean}}{{#isDate}}DATE{{/isDate}}{{#isDatetime}}TIMESTAMP(3){{/isDatetime}}{{#isUuid}}TEXT{{/isUuid}}{{/isEnum}}{{#required}} NOT NULL{{/required}},
+{{/fields}}
+{{#relations}}
+    "{{foreignKey}}" {{#target.id.isLong}}INTEGER{{/target.id.isLong}}{{#target.id.isUuid}}TEXT{{/target.id.isUuid}}{{#required}} NOT NULL{{/required}},
+{{/relations}}
+    CONSTRAINT "{{table}}_pkey" PRIMARY KEY ("id")
+);
+{{/entities}}
+{{#entities}}
+{{#fields}}
+{{#unique}}
+-- CreateIndex
+CREATE UNIQUE INDEX "{{table}}_{{snake}}_key" ON "{{table}}"("{{snake}}");
+{{/unique}}
+{{/fields}}
+{{/entities}}
+{{#entities}}
+{{#relations}}
+-- AddForeignKey
+ALTER TABLE "{{table}}" ADD CONSTRAINT "{{table}}_{{foreignKey}}_fkey" FOREIGN KEY ("{{foreignKey}}") REFERENCES "{{target.table}}"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+{{/relations}}
+{{/entities}}
+{{/isPostgres}}
+{{#isMysql}}
+{{#entities}}
+-- CreateTable
+CREATE TABLE `{{table}}` (
+    `id` {{#id.isUuid}}VARCHAR(191) NOT NULL{{/id.isUuid}}{{#id.isLong}}INTEGER NOT NULL AUTO_INCREMENT{{/id.isLong}},
+{{#fields}}
+    `{{snake}}` {{#isEnum}}ENUM({{#enumValues}}'{{value}}'{{^last}}, {{/last}}{{/enumValues}}){{/isEnum}}{{^isEnum}}{{#isString}}VARCHAR({{maxLength}}){{/isString}}{{#isText}}TEXT{{/isText}}{{#isInteger}}INTEGER{{/isInteger}}{{#isLong}}BIGINT{{/isLong}}{{#isDecimal}}DECIMAL({{precision}}, {{scale}}){{/isDecimal}}{{#isBoolean}}BOOLEAN{{/isBoolean}}{{#isDate}}DATE{{/isDate}}{{#isDatetime}}DATETIME(3){{/isDatetime}}{{#isUuid}}VARCHAR(191){{/isUuid}}{{/isEnum}}{{#required}} NOT NULL{{/required}}{{^required}} NULL{{/required}},
+{{/fields}}
+{{#relations}}
+    `{{foreignKey}}` {{#target.id.isLong}}INTEGER{{/target.id.isLong}}{{#target.id.isUuid}}VARCHAR(191){{/target.id.isUuid}}{{#required}} NOT NULL{{/required}}{{^required}} NULL{{/required}},
+{{/relations}}
+    {{#fields}}{{#unique}}UNIQUE INDEX `{{table}}_{{snake}}_key`(`{{snake}}`),
+    {{/unique}}{{/fields}}PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+{{/entities}}
+{{#entities}}
+{{#relations}}
+-- AddForeignKey
+ALTER TABLE `{{table}}` ADD CONSTRAINT `{{table}}_{{foreignKey}}_fkey` FOREIGN KEY (`{{foreignKey}}`) REFERENCES `{{target.table}}`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+{{/relations}}
+{{/entities}}
+{{/isMysql}}

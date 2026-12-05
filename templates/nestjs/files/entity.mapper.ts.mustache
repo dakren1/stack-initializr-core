@@ -1,0 +1,36 @@
+import { Prisma, {{entity.pascal}} } from "@prisma/client";
+import { Create{{entity.pascal}}Dto } from "./dto/create-{{entity.kebab}}.dto";
+import { Update{{entity.pascal}}Dto } from "./dto/update-{{entity.kebab}}.dto";
+
+// Both DTOs share the same properties; undefined and null mean "not sent".
+function toData(dto: Create{{entity.pascal}}Dto | Update{{entity.pascal}}Dto): Prisma.{{entity.pascal}}UncheckedUpdateInput {
+  const data: Prisma.{{entity.pascal}}UncheckedUpdateInput = {};
+{{#entity.fields}}
+  if (dto.{{camel}} != null) data.{{camel}} = {{#isLong}}BigInt(dto.{{camel}}){{/isLong}}{{#isDate}}new Date(dto.{{camel}}){{/isDate}}{{#isDatetime}}new Date(dto.{{camel}}){{/isDatetime}}{{^isLong}}{{^isDate}}{{^isDatetime}}dto.{{camel}}{{/isDatetime}}{{/isDate}}{{/isLong}};
+{{/entity.fields}}
+{{#entity.relations}}
+  if (dto.{{foreignKeyCamel}} != null) data.{{foreignKeyCamel}} = dto.{{foreignKeyCamel}};
+{{/entity.relations}}
+  return data;
+}
+
+export function toCreateData(dto: Create{{entity.pascal}}Dto): Prisma.{{entity.pascal}}UncheckedCreateInput {
+  return toData(dto) as Prisma.{{entity.pascal}}UncheckedCreateInput;
+}
+
+export function toUpdateData(dto: Update{{entity.pascal}}Dto): Prisma.{{entity.pascal}}UncheckedUpdateInput {
+  return toData(dto);
+}
+
+// Decimals keep their scale, dates drop the time and bigints become JSON numbers.
+export function toResponse(row: {{entity.pascal}}) {
+  return {
+    id: row.id,
+{{#entity.fields}}
+    {{camel}}: {{#isDecimal}}{{#optional}}row.{{camel}} === null ? null : {{/optional}}row.{{camel}}.toFixed({{scale}}){{/isDecimal}}{{#isLong}}{{#optional}}row.{{camel}} === null ? null : {{/optional}}Number(row.{{camel}}){{/isLong}}{{#isDate}}{{#optional}}row.{{camel}} === null ? null : {{/optional}}row.{{camel}}.toISOString().slice(0, 10){{/isDate}}{{#isDatetime}}{{#optional}}row.{{camel}} === null ? null : {{/optional}}row.{{camel}}.toISOString(){{/isDatetime}}{{^isDecimal}}{{^isLong}}{{^isDate}}{{^isDatetime}}row.{{camel}}{{/isDatetime}}{{/isDate}}{{/isLong}}{{/isDecimal}},
+{{/entity.fields}}
+{{#entity.relations}}
+    {{foreignKeyCamel}}: row.{{foreignKeyCamel}},
+{{/entity.relations}}
+  };
+}

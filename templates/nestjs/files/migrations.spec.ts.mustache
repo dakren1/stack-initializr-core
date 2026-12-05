@@ -1,0 +1,18 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+describe("migrations", () => {
+  it("builds the same schema as prisma/schema.prisma", () => {
+    // The test database was built by `prisma migrate deploy`; any drift makes the diff non-empty.
+    const result = spawnSync(
+      "npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code",
+      { shell: true, encoding: "utf8", env: process.env },
+    );
+    if (result.status !== 0) throw new Error(`Schema and migration differ:\n${result.stdout}\n${result.stderr}`);
+  });
+
+  it("records the database provider in migration_lock.toml", () => {
+    const lock = readFileSync("prisma/migrations/migration_lock.toml", "utf8");
+    expect(lock).toContain('provider = "{{#isSqlite}}sqlite{{/isSqlite}}{{#isPostgres}}postgresql{{/isPostgres}}{{#isMysql}}mysql{{/isMysql}}"');
+  });
+});

@@ -1,0 +1,29 @@
+import type { INestApplication } from "@nestjs/common";
+import request from "supertest";
+import { createApp } from "./helpers";
+
+describe("CORS", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    process.env.CORS_ORIGINS = "http://allowed.test, http://other.test";
+    app = await createApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("answers the preflight of an allowed origin", async () => {
+    const response = await request(app.getHttpServer())
+      .options("/")
+      .set("Origin", "http://other.test")
+      .set("Access-Control-Request-Method", "POST");
+    expect(response.headers["access-control-allow-origin"]).toBe("http://other.test");
+  });
+
+  it("does not allow other origins", async () => {
+    const response = await request(app.getHttpServer()).options("/").set("Origin", "http://evil.test");
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});

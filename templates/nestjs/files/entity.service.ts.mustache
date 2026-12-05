@@ -1,0 +1,48 @@
+import { Injectable } from "@nestjs/common";
+import { NotFoundError, translatePrismaError } from "../common/errors";
+import { Create{{entity.pascal}}Dto } from "./dto/create-{{entity.kebab}}.dto";
+import { Update{{entity.pascal}}Dto } from "./dto/update-{{entity.kebab}}.dto";
+import { toCreateData, toResponse, toUpdateData } from "./{{entity.plural.kebab}}.mapper";
+import { {{entity.plural.pascal}}Repository } from "./{{entity.plural.kebab}}.repository";
+
+const ENTITY = "{{entity.pascal}}";
+
+@Injectable()
+export class {{entity.plural.pascal}}Service {
+  constructor(private readonly repository: {{entity.plural.pascal}}Repository) {}
+
+  async list(limit: number, offset: number) {
+    const rows = await this.repository.list(limit, offset);
+    return rows.map(toResponse);
+  }
+
+  async get(id: {{entity.id.lang}}) {
+    const row = await this.repository.find(id);
+    if (row === null) throw new NotFoundError(`${ENTITY} not found`);
+    return toResponse(row);
+  }
+
+  async create(dto: Create{{entity.pascal}}Dto) {
+    try {
+      return toResponse(await this.repository.create(toCreateData(dto)));
+    } catch (error) {
+      throw translatePrismaError(error, ENTITY, "violates a unique or reference rule");
+    }
+  }
+
+  async update(id: {{entity.id.lang}}, dto: Update{{entity.pascal}}Dto) {
+    try {
+      return toResponse(await this.repository.update(id, toUpdateData(dto)));
+    } catch (error) {
+      throw translatePrismaError(error, ENTITY, "violates a unique or reference rule");
+    }
+  }
+
+  async delete(id: {{entity.id.lang}}): Promise<void> {
+    try {
+      await this.repository.delete(id);
+    } catch (error) {
+      throw translatePrismaError(error, ENTITY, "is still referenced");
+    }
+  }
+}

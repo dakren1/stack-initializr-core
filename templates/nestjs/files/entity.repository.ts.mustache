@@ -1,0 +1,28 @@
+import { Injectable } from "@nestjs/common";
+import { Prisma, {{entity.pascal}} } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+
+@Injectable()
+export class {{entity.plural.pascal}}Repository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  list(limit: number, offset: number): Promise<{{entity.pascal}}[]> {
+    return this.prisma.{{entity.camel}}.findMany({ orderBy: { id: "asc" }, take: limit, skip: offset });
+  }
+
+  find(id: {{entity.id.lang}}): Promise<{{entity.pascal}} | null> {
+    return this.prisma.{{entity.camel}}.findUnique({ where: { id } });
+  }
+
+  create(data: Prisma.{{entity.pascal}}UncheckedCreateInput): Promise<{{entity.pascal}}> {
+    return this.prisma.{{entity.camel}}.create({ data });
+  }
+
+  update(id: {{entity.id.lang}}, data: Prisma.{{entity.pascal}}UncheckedUpdateInput): Promise<{{entity.pascal}}> {
+    return this.prisma.{{entity.camel}}.update({ where: { id }, data });
+  }
+
+  async delete(id: {{entity.id.lang}}): Promise<void> {
+    await this.prisma.{{entity.camel}}.delete({ where: { id } });
+  }
+}

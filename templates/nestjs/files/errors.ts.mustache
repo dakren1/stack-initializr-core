@@ -1,0 +1,38 @@
+import { HttpException, HttpStatus } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+
+// Every error the API returns uses the { detail } body shape.
+export class AppError extends HttpException {
+  constructor(
+    readonly detail: string,
+    status: number,
+  ) {
+    super({ detail }, status);
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(detail: string) {
+    super(detail, HttpStatus.NOT_FOUND);
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(detail: string) {
+    super(detail, HttpStatus.CONFLICT);
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(detail: string) {
+    super(detail, HttpStatus.UNPROCESSABLE_ENTITY);
+  }
+}
+
+// P2002: unique value taken. P2003: missing or still referenced row. P2025: row not found.
+export function translatePrismaError(error: unknown, entity: string, conflictMessage: string): unknown {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return error;
+  if (error.code === "P2002" || error.code === "P2003") return new ConflictError(`${entity} ${conflictMessage}`);
+  if (error.code === "P2025") return new NotFoundError(`${entity} not found`);
+  return error;
+}

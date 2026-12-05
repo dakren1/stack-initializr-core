@@ -1,0 +1,36 @@
+import { INestApplication } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "../src/app.module";
+import { PrismaService } from "../src/prisma/prisma.service";
+import { configureApp } from "../src/setup";
+
+const TABLES = [{{#entities}}"{{table}}"{{^last}}, {{/last}}{{/entities}}];
+
+export async function createApp(): Promise<INestApplication> {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  configureApp(app);
+  await app.init();
+  return app;
+}
+
+// Empties every table while foreign keys are not enforced.
+export async function resetDatabase(app: INestApplication): Promise<void> {
+  const prisma = app.get(PrismaService);
+{{#isSqlite}}
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRawUnsafe("PRAGMA defer_foreign_keys = ON");
+    for (const table of TABLES) await tx.$executeRawUnsafe(`DELETE FROM "${table}"`);
+  });
+{{/isSqlite}}
+{{#isPostgres}}
+  const names = TABLES.map((table) => `"${table}"`).join(", ");
+  await prisma.$executeRawUnsafe(`TRUNCATE ${names} RESTART IDENTITY CASCADE`);
+{{/isPostgres}}
+{{#isMysql}}
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS = 0");
+    for (const table of TABLES) await tx.$executeRawUnsafe(`DELETE FROM \`${table}\``);
+    await tx.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS = 1");
+  });
+{{/isMysql}}
+}

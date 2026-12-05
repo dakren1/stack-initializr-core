@@ -1,0 +1,65 @@
+import { applyDecorators } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { Max, Min, IsInt, ValidationOptions, registerDecorator } from "class-validator";
+import { Transform } from "class-transformer";
+
+const MAX_INT32 = 2147483647;
+const DECIMAL_PATTERN = /^-?(\d+)(?:\.(\d+))?$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function register(name: string, message: string, check: (value: unknown) => boolean, options?: ValidationOptions) {
+  return (object: object, propertyName: string | symbol): void => {
+    registerDecorator({
+      name,
+      target: object.constructor,
+      propertyName: String(propertyName),
+      options: { message: `${String(propertyName)} ${message}`, ...options },
+      validator: { validate: check },
+    });
+  };
+}
+
+// Integer that fits a 32-bit column, so the database never overflows.
+export function IsInt32() {
+  return applyDecorators(IsInt(), Min(-MAX_INT32 - 1), Max(MAX_INT32));
+}
+
+// Integer that JSON can carry exactly, stored in a 64-bit column.
+export function IsSafeLong() {
+  return applyDecorators(IsInt(), Min(Number.MIN_SAFE_INTEGER), Max(Number.MAX_SAFE_INTEGER));
+}
+
+// Decimals travel as strings like "19.90"; plain numbers are accepted and converted.
+export function IsDecimalString(precision: number, scale: number) {
+  const check = (value: unknown): boolean => {
+    const match = typeof value === "string" ? DECIMAL_PATTERN.exec(value) : null;
+    return match !== null && match[1].replace(/^0+/, "").length <= precision - scale && (match[2] ?? "").length <= scale;
+  };
+  return applyDecorators(
+    Transform(({ value }) => (typeof value === "number" ? String(value) : value)),
+    register("isDecimalString", `must be a decimal string with up to ${precision - scale} integer digits and ${scale} decimals`, check),
+  );
+}
+
+function compare(value: unknown, limit: string, test: (a: Prisma.Decimal, b: Prisma.Decimal) => boolean): boolean {
+  if (typeof value !== "string" || !DECIMAL_PATTERN.test(value)) return true;
+  return test(new Prisma.Decimal(value), new Prisma.Decimal(limit));
+}
+
+export function DecimalMin(limit: number) {
+  return register("decimalMin", `must not be less than ${limit}`, (v) => compare(v, String(limit), (a, b) => a.gte(b)));
+}
+
+export function DecimalMax(limit: number) {
+  return register("decimalMax", `must not be greater than ${limit}`, (v) => compare(v, String(limit), (a, b) => a.lte(b)));
+}
+
+// A calendar date as YYYY-MM-DD, rejecting values such as 2026-02-30.
+export function IsDateOnly() {
+  const check = (value: unknown): boolean => {
+    if (typeof value !== "string" || !DATE_PATTERN.test(value)) return false;
+    const date = new Date(value);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  };
+  return register("isDateOnly", "must be a date as YYYY-MM-DD", check);
+}

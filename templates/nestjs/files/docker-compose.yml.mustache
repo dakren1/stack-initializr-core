@@ -1,0 +1,66 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+{{#isSqlite}}
+    environment:
+      DATABASE_URL: file:/data/app.db
+    volumes:
+      - app-data:/data
+{{/isSqlite}}
+{{#isPostgres}}
+    environment:
+      DATABASE_URL: postgresql://app:app@db:5432/app
+{{#modules.cors}}
+      CORS_ORIGINS: http://localhost:3000
+{{/modules.cors}}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+{{/isPostgres}}
+{{#isMysql}}
+    environment:
+      DATABASE_URL: mysql://app:app@db:3306/app
+{{#modules.cors}}
+      CORS_ORIGINS: http://localhost:3000
+{{/modules.cors}}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uapp -papp"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+{{/isMysql}}
+
+volumes:
+{{#isSqlite}}
+  app-data:
+{{/isSqlite}}
+{{^isSqlite}}
+  db-data:
+{{/isSqlite}}

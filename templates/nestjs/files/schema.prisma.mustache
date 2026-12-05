@@ -1,0 +1,36 @@
+datasource db {
+  provider = "{{#isSqlite}}sqlite{{/isSqlite}}{{#isPostgres}}postgresql{{/isPostgres}}{{#isMysql}}mysql{{/isMysql}}"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+{{#entities}}
+{{#enums}}
+
+enum {{enumClass}} {
+{{#enumValues}}
+  {{value}}
+{{/enumValues}}
+}
+{{/enums}}
+{{/entities}}
+{{#entities}}
+
+model {{pascal}} {
+  id {{id.column}}
+{{#fields}}
+  {{camel}} {{column}}{{#optional}}?{{/optional}}{{^isSqlite}}{{#isString}} @db.VarChar({{maxLength}}){{/isString}}{{#isText}} @db.Text{{/isText}}{{#isDecimal}} @db.Decimal({{precision}}, {{scale}}){{/isDecimal}}{{#isDate}} @db.Date{{/isDate}}{{/isSqlite}}{{#unique}} @unique{{/unique}} @map("{{snake}}")
+{{/fields}}
+{{#relations}}
+  {{foreignKeyCamel}} {{#target.id.isLong}}Int{{/target.id.isLong}}{{#target.id.isUuid}}String{{/target.id.isUuid}}{{#optional}}?{{/optional}} @map("{{foreignKey}}")
+  {{camel}} {{target.pascal}}{{#optional}}?{{/optional}} @relation("{{inverse.pascal}}", fields: [{{foreignKeyCamel}}], references: [id], onDelete: Restrict)
+{{/relations}}
+{{#inverseRelations}}
+  {{camel}} {{source.pascal}}[] @relation("{{pascal}}")
+{{/inverseRelations}}
+
+  @@map("{{table}}")
+}
+{{/entities}}

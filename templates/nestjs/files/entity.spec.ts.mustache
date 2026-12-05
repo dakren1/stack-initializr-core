@@ -1,0 +1,57 @@
+import type { INestApplication } from "@nestjs/common";
+import request from "supertest";
+import { PrismaService } from "../src/prisma/prisma.service";
+import * as factory from "./factory";
+import { createApp, resetDatabase } from "./helpers";
+import { describeEntity } from "./suite";
+
+const ENTITY = "{{entity.pascal}}";
+const PATH = "{{entity.path}}";
+
+describeEntity(ENTITY);
+
+describe(`${ENTITY} relations`, () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    app = await createApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app);
+  });
+{{#entity.inverseRelations}}
+
+  it("returns 409 when deleting while referenced by {{source.camel}} through {{relation}}", async () => {
+    const parent = await factory.create(app, ENTITY);
+    const child = await factory.create(app, "{{source.pascal}}", { {{foreignKeyCamel}}: parent.id });
+    const http = request(app.getHttpServer());
+    const blocked = await http.delete(`${PATH}/${parent.id}`);
+    expect(blocked.status).toBe(409);
+    expect(typeof blocked.body.detail).toBe("string");
+    expect((await http.get(`${PATH}/${parent.id}`)).status).toBe(200);
+    expect((await http.delete(`{{source.path}}/${child.id}`)).status).toBe(204);
+    expect((await http.delete(`${PATH}/${parent.id}`)).status).toBe(204);
+  });
+{{/entity.inverseRelations}}
+{{#entity.relations}}
+
+  it("stores {{camel}} and reads it from both sides", async () => {
+    const prisma = app.get(PrismaService);
+    const item = await factory.create(app, ENTITY);
+    const related = await factory.create(app, "{{target.pascal}}");
+    await prisma.{{entity.camel}}.update({ where: { id: item.id }, data: { {{camel}}: { connect: { id: related.id } } } });
+    const row = await prisma.{{entity.camel}}.findUniqueOrThrow({
+      where: { id: item.id },
+      include: { {{camel}}: { include: { {{inverse.camel}}: true } } },
+    });
+    expect(row.{{foreignKeyCamel}}).toBe(related.id);
+    expect(row.{{camel}}?.id).toBe(related.id);
+    expect(row.{{camel}}?.{{inverse.camel}}.map((child) => child.id)).toContain(item.id);
+  });
+{{/entity.relations}}
+});

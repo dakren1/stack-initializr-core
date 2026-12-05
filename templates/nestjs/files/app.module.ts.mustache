@@ -1,0 +1,24 @@
+import { Module } from "@nestjs/common";
+{{#isSql}}
+import { APP_FILTER, APP_PIPE } from "@nestjs/core";
+import { AllExceptionsFilter } from "./common/exceptions.filter";
+import { AppValidationPipe } from "./common/validation.pipe";
+import { PrismaModule } from "./prisma/prisma.module";
+{{#entities}}
+import { {{plural.pascal}}Module } from "./{{plural.kebab}}/{{plural.kebab}}.module";
+{{/entities}}
+{{/isSql}}
+
+@Module({
+{{#isSql}}
+  imports: [PrismaModule{{#entities}}, {{plural.pascal}}Module{{/entities}}],
+  providers: [
+    { provide: APP_PIPE, useClass: AppValidationPipe },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
+{{/isSql}}
+{{^isSql}}
+  imports: [],
+{{/isSql}}
+})
+export class AppModule {}

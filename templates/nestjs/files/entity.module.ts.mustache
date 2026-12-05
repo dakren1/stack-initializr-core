@@ -1,0 +1,10 @@
+import { Module } from "@nestjs/common";
+import { {{entity.plural.pascal}}Controller } from "./{{entity.plural.kebab}}.controller";
+import { {{entity.plural.pascal}}Repository } from "./{{entity.plural.kebab}}.repository";
+import { {{entity.plural.pascal}}Service } from "./{{entity.plural.kebab}}.service";
+
+@Module({
+  controllers: [{{entity.plural.pascal}}Controller],
+  providers: [{{entity.plural.pascal}}Repository, {{entity.plural.pascal}}Service],
+})
+export class {{entity.plural.pascal}}Module {}
